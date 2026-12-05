@@ -67,6 +67,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 #app[hidden]{display:none}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line)}
 .top .brand{font:700 18px "Space Grotesk",sans-serif;margin-right:auto}
+@media(max-width:600px){.top{gap:8px;padding-block:8px}.top label{display:none}.top .brand{font-size:16px}.top select{min-width:0;width:auto;padding-inline:8px}#refresh{padding:0 12px}}
 .top select{width:auto;min-width:100px}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px);border-bottom:1px solid var(--line)}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 14px;flex:none}
@@ -81,7 +82,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <button id="refresh" class="pri" aria-label="Aggiorna i calcoli">Aggiorna</button>
   </header>
   <nav class="tabs" role="tablist">
-    <button role="tab" data-v="pan" aria-selected="true">Panoramica</button><button role="tab" data-v="mov" aria-selected="false">Movimenti</button><button role="tab" data-v="cli" aria-selected="false">Clienti</button><button role="tab" data-v="pro" aria-selected="false">Promemoria</button><button role="tab" data-v="sca" aria-selected="false">Scadenze</button><button role="tab" data-v="dic" aria-selected="false">Dichiarazione</button><button role="tab" data-v="imp" aria-selected="false">Impostazioni</button>
+    <button role="tab" data-v="pan" aria-selected="true">Panoramica</button><button role="tab" data-v="mov" aria-selected="false">Movimenti</button><button role="tab" data-v="cli" aria-selected="false">Clienti</button><button role="tab" data-v="pro" aria-selected="false">Promemoria</button><button role="tab" data-v="sca" aria-selected="false">Scadenze</button><button role="tab" data-v="dic" aria-selected="false">Dichiarazione</button><button role="tab" data-v="imp" aria-selected="false">Impostazioni</button><button role="tab" data-v="fhub" aria-selected="false">Fatture</button><button role="tab" data-v="more" aria-selected="false">Altro</button>
   </nav>
 
 <style>
@@ -266,6 +267,41 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <div id="cliL" style="margin-top:8px"></div>
   </div>
 </div></main>
+<style>
+.tabs{display:none!important}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bnav[hidden]{display:none}
+.bnav button{border:0;border-radius:12px;min-height:60px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 12px Inter,sans-serif;color:var(--mut);background:none}
+.bnav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bnav button[aria-current=page]{color:var(--fink);background:var(--field)}
+.hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:16px}
+.hub button{text-align:left;padding:16px;min-height:76px;height:auto;border-radius:14px;border:1.5px solid var(--line);display:block;line-height:1.35}
+.hub button small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:3px}
+.hub button.pri small{color:inherit;opacity:.85}
+</style>
+<main id="v-fhub" class="view band" hidden><div class="wrap">
+  <h2>Fatture e clienti</h2>
+  <div class="hub">
+    <button class="pri" data-go="newf">Crea una fattura<small>Numero automatico, PDF ed XML per la fattura elettronica</small></button>
+    <button data-go="newq">Crea un preventivo<small>Se il cliente accetta, diventa fattura con un tocco</small></button>
+    <button data-go="pend"><span id="hubPend">Da incassare</span><small>Fatture emesse e non ancora pagate</small></button>
+    <button data-go="ent">Entrate dell’anno<small>Tutte le fatture incassate, mese per mese</small></button>
+    <button data-go="prev"><span id="hubPrev">Preventivi</span><small>In attesa, accettati e rifiutati</small></button>
+    <button data-go="cli">Clienti<small>Rubrica, storico e fatture di ogni cliente</small></button>
+  </div>
+</div></main>
+<main id="v-more" class="view band" hidden><div class="wrap">
+  <h2>Altro</h2>
+  <div class="hub">
+    <button data-go="imp">Impostazioni<small>Partita IVA, ATECO, cassa, dati in fattura, codice di sblocco</small></button>
+    <button data-go="dic">Dichiarazione<small>I numeri dell’anno per il modello Redditi ed export Excel</small></button>
+    <button data-go="sca">Calendario dettagliato<small>Ogni voce di saldi, acconti e bolli dell’anno</small></button>
+    <button data-go="bk">Backup<small id="hubBk">Scarica o carica i tuoi dati</small></button>
+    <button data-go="wiz">Rifai l’intervista<small>Se cambia qualcosa nella tua attività</small></button>
+    <button data-go="upd">Aggiornamenti<small id="hubVer">Versione dell’app e valori INPS</small></button>
+  </div>
+</div></main>
 <main id="v-sca" class="view band" hidden><div class="wrap">
   <h2 id="scaH">Scadenze</h2>
   <p class="mut" style="margin:6px 0 16px;max-width:60em">Acconti col metodo storico, calcolati sull'anno precedente. Se una data cade di sabato o festivo slitta al primo giorno lavorativo. Saldo e primo acconto di giugno si possono versare entro il 31 luglio con lo 0,40% in più.</p>
@@ -286,7 +322,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 <main id="v-pro" class="view band" hidden><div class="wrap cols">
   <div>
     <h2>Prossimi pagamenti e adempimenti</h2>
-    <p class="mut small" id="proSub" style="margin:6px 0 10px"></p>
+    <p class="mut small" id="proSub" style="margin:6px 0 4px"></p>
+    <p style="margin:0 0 10px"><button type="button" class="lnk" data-go2="sca" style="padding:0;min-height:0">Calendario dettagliato ›</button> &nbsp; <button type="button" class="lnk" data-go2="dic" style="padding:0;min-height:0">Dichiarazione ›</button></p>
     <div id="proL"></div>
     <div class="note" style="margin-top:18px"><strong>Notifiche sul telefono.</strong> Scarica il calendario e aprilo: tutte le scadenze finiscono nel calendario del telefono, con un avviso qualche giorno prima e uno la mattina stessa.
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="icsBtn">Aggiungi al calendario</button></div><p class="hint" id="icsTxt" style="margin-bottom:0"></p></div>
@@ -329,7 +366,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     </div>
     <p class="hint" id="sAtH" style="margin:-6px 0 14px"></p>
     <div class="f"><label for="sGr">Gruppo e coefficiente di redditività</label><select id="sGr"></select></div>
-    <div class="f"><label for="sCa">Cassa previdenziale</label><select id="sCa"><option value="gs">INPS Gestione separata</option><option value="art">INPS Artigiani</option><option value="com">INPS Commercianti</option><option value="cp">Cassa professionale (albo)</option><option value="no">Nessun contributo da calcolare</option></select><div class="hint" id="sCaH"></div></div>
+    <div class="f"><label for="sCa">Cassa previdenziale</label><select id="sCa"><option value="gs">INPS Gestione separata</option><option value="art">INPS Artigiani</option><option value="com">INPS Commercianti</option><option value="cp">Cassa professionale (albo)</option><option value="no">Nessun contributo da calcolare</option></select><div class="hint" id="sCaH"></div><div class="hint" id="parTxt"></div></div>
     <div class="f" data-c="gs"><label for="sGs">Aliquota Gestione separata</label><select id="sGs"><option value="piena">26,07%: nessun'altra previdenza obbligatoria</option><option value="ridotta">24%: pensionato o già iscritto ad altra previdenza</option></select></div>
     <div class="f" data-c="gs"><label for="sRiv">Rivalsa INPS 4% in fattura</label><select id="sRiv"><option value="0">No</option><option value="1">Sì, la aggiungo ai compensi</option></select></div>
     <div class="f" data-c="art com"><label for="sRid">Riduzione contributi</label><select id="sRid"><option value="0">Nessuna</option><option value="35">35% per forfettari (va chiesta all'INPS)</option><option value="50">50% per nuovi iscritti dal 2025 (36 mesi)</option><option value="50p">50% per pensionati con più di 65 anni</option></select></div>
@@ -388,7 +425,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 <style>
 #modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:9}
 #modal[hidden]{display:none}#modal .in{background:var(--bg);border-radius:16px;padding:24px;max-width:440px;width:100%}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:8;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:8;max-width:calc(100% - 32px)}
 #toast[hidden]{display:none}#toast button{color:var(--bg);border-color:var(--bg);min-height:36px}
 </style>
 <style>
@@ -412,6 +449,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button id="wBack">Indietro</button><button class="pri" id="wNext">Avanti</button><button class="lnk" id="wSkip" style="margin-left:auto">Salta, imposto a mano</button></div>
   </div>
 </section>
+<nav class="bnav" id="bnav" hidden aria-label="Menu principale">
+  <button data-b="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Home</button>
+  <button data-b="mov"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3"/><path d="M17 20V4M17 4l-3 3M17 4l3 3"/></svg>Movimenti</button>
+  <button data-b="fat"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Fatture</button>
+  <button data-b="sca"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Scadenze</button>
+  <button data-b="altro"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Altro</button>
+</nav>
 <div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mT"><div class="in"><h3 id="mT"></h3><p id="mB" class="mut"></p><div id="mX"></div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px"><button id="mNo">Annulla</button><button id="mOk" class="pri">Conferma</button></div></div></div>
 <div id="toast" hidden><span id="toastT"></span><button id="toastB">Annulla</button></div>
 
@@ -456,7 +500,7 @@ function groupFor(code){
   return'altre'}
 const grp=s=>GR.find(g=>g.id===(s.gruppo||groupFor(s.ateco)))||null;
 const PAR={2025:{min:18555,f1:55448,mass:120607,gs:26.07},2026:{min:18808,f1:56224,mass:122295,gs:26.07}};
-const par=y=>PAR[y]||PAR[y<2025?2025:2026];
+const par=y=>{if(PAR[y])return PAR[y];const ks=Object.keys(PAR).map(Number).sort((a,b)=>a-b);let k=ks[0];for(const x of ks)if(x<=y)k=x;return PAR[k]};
 const AL={art:24,com:24.48};
 const CN={gs:'Gestione separata',art:'INPS Artigiani',com:'INPS Commercianti',cp:'cassa professionale',no:'nessuna cassa'};
 
@@ -468,10 +512,10 @@ function makeCalc(d){
   const paid=key=>{let t=0,f=false;for(const e of d.e)if(e.t==='u'&&e.pk===key){t+=+e.amt||0;f=true}return f?t:null};
   function contr(y,R){
     const m=months(y),p=par(y);if(!m)return{tot:0,fisso:0,ecc:0,txt:''};
-    if(s.cassa==='gs'){const al=s.gsAl==='ridotta'?24:p.gs,v=Math.min(R,p.mass)*al/100;return{tot:v,fisso:0,ecc:v,txt:al.toString().replace('.',',')+'% sul reddito forfettario'}}
+    if(s.cassa==='gs'){const al=s.gsAl==='ridotta'?(p.gsr||24):p.gs,v=Math.min(R,p.mass)*al/100;return{tot:v,fisso:0,ecc:v,txt:al.toString().replace('.',',')+'% sul reddito forfettario'}}
     if((s.cassa==='art'||s.cassa==='com')&&s.esonero)return{tot:0,fisso:0,ecc:0,txt:'esonero per lavoro dipendente full time'};
-    if(s.cassa==='art'||s.cassa==='com'){const al=AL[s.cassa],mn=p.min*m/12,b=Math.min(R,p.mass),f=1-(parseFloat(s.rid)||0)/100;
-      const fisso=(mn*al/100+7.44*m/12)*f,ecc=(Math.max(0,b-mn)*al/100+Math.max(0,b-p.f1)/100)*f;
+    if(s.cassa==='art'||s.cassa==='com'){const al=(p.al&&p.al[s.cassa])||AL[s.cassa],mn=p.min*m/12,b=Math.min(R,p.mass),f=1-(parseFloat(s.rid)||0)/100;
+      const fisso=(mn*al/100+(p.mat??7.44)*m/12)*f,ecc=(Math.max(0,b-mn)*al/100+Math.max(0,b-p.f1)/100)*f;
       return{tot:fisso+ecc,fisso,ecc,txt:'fissi su '+eur0(mn)+' di minimale + '+String(al).replace('.',',')+'% sull’eccedenza'+(f<1?', ridotti del '+parseFloat(s.rid)+'%':'')}}
     if(s.cassa==='cp'){const v=Math.max(R*(+s.cpAl||0)/100,(+s.cpMin||0)*m/12);return{tot:v,fisso:0,ecc:v,txt:(s.cpAl||0)+'% con minimo '+eur0(s.cpMin||0)}}
     return{tot:0,fisso:0,ecc:0,txt:'non calcolati'}}
@@ -535,6 +579,37 @@ async function pbk(pw,salt){const en=new TextEncoder(),key=await crypto.subtle.i
 const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const defData=()=>({v:1,s:{nome:'',inizio:today(),ateco:'',ateco25:'',atecoDesc:'',gruppo:'',cassa:'gs',gsAl:'piena',rid:'0',cpAl:'',cpMin:'',rivalsa:false,startup:true,dip:'',esonero:false,avv:'7',bcDef:true,excl:[],done:{},onb:false},e:[]});
 
+/* ---- menu in basso ---- */
+const tab=v=>$(`.tabs [data-v=${v}]`).click();
+function bnavSync(){const g=view==='pan'?'home':view==='mov'?'mov':view==='lst'?(['pend','prev'].includes(lstK)?'fat':'mov'):['fat','cli','fhub'].includes(view)?'fat':['pro','sca'].includes(view)?'sca':'altro';
+  $$('#bnav button').forEach(b=>b.dataset.b===g?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+$('#bnav').onclick=ev=>{const b=ev.target.closest('[data-b]');if(!b)return;tab({home:'pan',mov:'mov',fat:'fhub',sca:'pro',altro:'more'}[b.dataset.b]);window.scrollTo(0,0)};
+function hubGo(g){if(g==='newf')return goFat(null);if(g==='newq')return goFat(null,null,false,false,'q');if(g==='pend'||g==='prev')return goList(g);if(g==='ent')return goList('f');
+  if(g==='wiz')return wizOpen();if(g==='bk'){tab('imp');setTimeout(()=>$('#bk').closest('div').scrollIntoView({behavior:'smooth'}),80);return}
+  if(g==='upd'){if(window.AndroidBridge)checkUpd(true);else toast('Valori INPS: '+parLine());return}tab(g);window.scrollTo(0,0)}
+$('#v-fhub').onclick=$('#v-more').onclick=ev=>{const b=ev.target.closest('[data-go]');if(b)hubGo(b.dataset.go)};
+$('#v-pro').addEventListener('click',ev=>{const b=ev.target.closest('[data-go2]');if(b){tab(b.dataset.go2);window.scrollTo(0,0)}});
+function renderHub(){let n=0,t=0;for(const e of cur.data.e)if(e.t==='f'&&!e.di){n++;t+=ricF(e)}$('#hubPend').textContent='Da incassare'+(n?' · '+n+' per '+eur0(t):'');
+  const qa=QL().filter(q=>q.stato==='attesa').length;$('#hubPrev').textContent='Preventivi'+(qa?' · '+qa+' in attesa':'');
+  const d=cur.data.s.lastBk;$('#hubBk').textContent=d?'Ultimo backup il '+fmtD(d):'Non hai ancora fatto un backup';
+  let v='';try{v=window.AndroidBridge?'Versione app '+AndroidBridge.version()+' · ':''}catch(e){}$('#hubVer').textContent=v+'Valori INPS: '+parLine()}
+
+/* ---- valori INPS aggiornabili ---- */
+const PARAMS_URL='https://raw.githubusercontent.com/LaBarberiaIT/conti-partita-iva/main/params.json';
+let PINFO={agg:'',fonte:'Circolari INPS n. 8/2026 e 14/2026'};
+function applyParams(j){if(!j||typeof j!=='object'||!j.inps)return false;let ok=false;
+  for(const[y,v]of Object.entries(j.inps))if(/^\d{4}$/.test(y)&&v&&+v.min>0&&+v.gs>0){PAR[y]={...(PAR[y]||{}),...v};ok=true}
+  if(ok)PINFO={agg:String(j.aggiornato||''),fonte:String(j.fonte||'')};return ok}
+function parLine(){const cy=new Date().getFullYear(),ks=Object.keys(PAR).map(Number),last=Math.max(...ks);return(ks.includes(cy)?'anno '+cy:'quelli del '+last+' (i valori '+cy+' non sono ancora usciti)')+(PINFO.agg?', aggiornati il '+fmtD(PINFO.agg):'')}
+function renderPar(){if(!cur)return;const cy=new Date().getFullYear(),p=par(cy),s=cur.data.s;let t='';
+  if(s.cassa==='gs')t='Gestione separata '+cy+': '+String(s.gsAl==='ridotta'?(p.gsr||24):p.gs).replace('.',',')+'%, massimale '+eur0(p.mass)+'.';
+  else if(isImpresa(s))t='Minimale '+cy+': '+eur0(p.min)+', aliquota '+String((p.al&&p.al[s.cassa])||AL[s.cassa]).replace('.',',')+'%, oltre '+eur0(p.f1)+' un punto in più.';
+  $('#parTxt').textContent=t?t+' Valori INPS: '+parLine()+(PINFO.fonte?' ('+PINFO.fonte+').':'.'):''}
+async function loadParams(){try{const c=await KV.get('params');if(c)applyParams(c)}catch(e){}
+  if(window.claude&&!window.AndroidBridge)return;
+  (async()=>{try{const r=await fetch(PARAMS_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(applyParams(j)){try{await KV.set('params',j)}catch(e){}if(cur){render();renderPar()}}}catch(e){}})()}
+
 /* ---- promemoria: anticipo libero ---- */
 const avvDays=()=>{const n=Math.round(+((cur&&cur.data.s.avv)||7));return Math.min(120,Math.max(1,n||7))};
 const avvTxt=n=>n===1?'1 giorno':n===7?'1 settimana':n===14?'2 settimane':n%30===0?(n/30===1?'1 mese':n/30+' mesi'):n+' giorni';
@@ -551,12 +626,12 @@ $('#sIni').addEventListener('change',()=>renderHist());
 /* ---- profilo unico e sblocco ---- */
 const PID='locale';let locked=false,hiddenAt=0,pendingOpen=null;
 function open(id,data){data.s={...defData().s,...data.s};data.e=data.e||[];cur={id,data};LS.set('session',{id});
-  $('#boot').hidden=true;$('#auth').hidden=true;$('#app').hidden=false;locked=false;
+  $('#boot').hidden=true;$('#auth').hidden=true;$('#app').hidden=false;$('#bnav').hidden=false;locked=false;
   const sy=yOf(data.s.inizio)||new Date().getFullYear(),cy=new Date().getFullYear();selY=Math.max(cy,sy);if(!data.s.inizioUso){data.s.inizioUso=today();save()}fillSettings();render();if(!data.s.onb)wizOpen();else{dueToast();setTimeout(sogliaCheck,1200)}natNotifySoon()}
 const hasBio=()=>{try{return!!(window.AndroidBridge&&AndroidBridge.canBiometric&&AndroidBridge.canBiometric())}catch(e){return false}};
-function showLock(){locked=true;$('#boot').hidden=true;$('#app').hidden=true;$('#auth').hidden=false;$('#lkPin').value='';$('#lkErr').textContent='';
+function showLock(){locked=true;$('#boot').hidden=true;$('#app').hidden=true;$('#bnav').hidden=true;$('#auth').hidden=false;$('#lkPin').value='';$('#lkErr').textContent='';
   const s=(cur||pendingOpen).data.s,bio=s.bio&&hasBio();$('#lkBio').hidden=!bio;if(bio)setTimeout(askBio,350);else setTimeout(()=>$('#lkPin').focus(),100)}
-function unlocked(){$('#lkPin').value='';if(pendingOpen){const p=pendingOpen;pendingOpen=null;open(p.id,p.data)}else{locked=false;$('#auth').hidden=true;$('#app').hidden=false;render()}}
+function unlocked(){$('#lkPin').value='';if(pendingOpen){const p=pendingOpen;pendingOpen=null;open(p.id,p.data)}else{locked=false;$('#auth').hidden=true;$('#app').hidden=false;$('#bnav').hidden=false;render()}}
 function askBio(){try{AndroidBridge.biometric()}catch(e){}}
 window.onBio=ok=>{if(ok&&locked)unlocked();else if(locked)$('#lkPin').focus()};
 $('#lkBio').onclick=askBio;
@@ -590,7 +665,7 @@ function modal(t,b,extra,okTxt){return new Promise(res=>{$('#mT').textContent=t;
   const done=v=>{$('#modal').hidden=true;$('#mOk').onclick=$('#mNo').onclick=null;res(v)};$('#mOk').onclick=()=>done(true);$('#mNo').onclick=()=>done(false);setTimeout(()=>($('#mX input')||$('#mOk')).focus(),30)})}
 let tT;function toast(t,undo,lab){$('#toastT').textContent=t;$('#toastB').hidden=!undo;$('#toastB').textContent=lab||'Annulla';$('#toastB').onclick=()=>{undo();$('#toast').hidden=true};$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('#toast').hidden=true,6000)}
 
-function render(){if(!cur)return;const d=cur.data,c=makeCalc(d),cy=new Date().getFullYear();
+function render(){if(!cur)return;bnavSync();if(view==='fhub')renderHub();if(view==='more')renderHub();const d=cur.data,c=makeCalc(d),cy=new Date().getFullYear();
   const ys=[];for(let y=Math.min(c.sy,cy);y<=Math.max(c.sy,cy)+1;y++)ys.push(y);if(!ys.includes(selY))selY=ys.includes(cy)?cy:ys[0];
   $('#yearSel').innerHTML=ys.map(y=>`<option${y===selY?' selected':''}>${y}</option>`).join('');
   if(view==='pan'){renderPan(c);renderPig(c)}if(view==='mov')renderMov();if(view==='sca')renderSca(c);if(view==='imp')renderAcc();if(view==='pro')renderPro(c);if(view==='lst')renderLst();if(view==='cli')renderCli();if(view==='dic')renderDic(c)}
@@ -804,8 +879,8 @@ $('#aL').onclick=ev=>{const b=ev.target.closest('button[data-c]');if(!b)return;c
 $('#aPick').onclick=ev=>{const b=ev.target.closest('button[data-p]');if(!b||!AT)return;const m=AT.B.find(z=>z.c===b.dataset.p);pick07(m.c,m.t);$('#aPick').innerHTML='';toast('Codice 2007 '+m.c+' impostato: coefficiente '+coefOf(m.c)+'%.');renderAteco()};
 const F={sCpTC:'cpTC',sReg:'regime',sCpI:'cpInt',myNome:'myNome',myPIVA:'myPIVA',myCF:'myCF',myInd:'myInd',myCap:'myCap',myCitta:'myCitta',myProv:'myProv',myMail:'myMail',myIban:'myIban',sAvv:'avv',sNome:'nome',sIni:'inizio',sAt:'ateco',sAt25:'ateco25',sGr:'gruppo',sCa:'cassa',sGs:'gsAl',sRid:'rid',sCpA:'cpAl',sCpM:'cpMin',sDip:'dip'};
 $('#sGr').innerHTML='<option value="">Automatico dal codice ATECO</option>'+GR.map(g=>`<option value="${g.id}">${g.c}% · ${esc(g.n)} (${g.ex})</option>`).join('');
-function fillSettings(){const s=cur.data.s;renderHist();for(const[id,k]of Object.entries(F))$('#'+id).value=s[k]??'';$('#sRiv').value=s.rivalsa?'1':'0';$('#sEs').value=s.esonero?'1':'0';$('#sSt').value=s.startup?'1':'0';$('#aQ').value='';setHints();renderAteco();resetF();resetS();resetU()}
-function setHints(){const s=cur.data.s,a=groupFor(s.ateco),g=GR.find(x=>x.id===a);
+function fillSettings(){const s=cur.data.s;renderHist();setTimeout(renderPar,0);for(const[id,k]of Object.entries(F))$('#'+id).value=s[k]??'';$('#sRiv').value=s.rivalsa?'1':'0';$('#sEs').value=s.esonero?'1':'0';$('#sSt').value=s.startup?'1':'0';$('#aQ').value='';setHints();renderAteco();resetF();resetS();resetU()}
+function setHints(){setTimeout(renderPar,0);const s=cur.data.s,a=groupFor(s.ateco),g=GR.find(x=>x.id===a);
   $('#sAtH').textContent=(s.ateco25&&s.atecoDesc25?'2025: '+s.atecoDesc25+'. ':'')+(g?(s.atecoDesc?'2007: '+s.atecoDesc+'. ':'')+'Rientra in: '+g.n+', coefficiente '+g.c+'%.'+(s.gruppo&&s.gruppo!==a?' Stai usando un gruppo scelto a mano.':''):'Scegli dall’elenco o scrivi il codice: il coefficiente si imposta da solo.');
   const h=s.gruppo?CASSA_HINT[s.gruppo]:cHint(s.ateco);$('#sCaH').textContent=h&&h!==s.cassa?'Per questo gruppo di solito si usa: '+CN[h]+'. Dipende da cosa fai davvero: chiedi conferma.':'';
   $$('[data-c]').forEach(el=>el.hidden=!el.dataset.c.split(' ').includes(s.cassa))}
@@ -899,7 +974,7 @@ function invCalc(s,rows,cl){const forf=s.regime!=='ord',imp=r2(rows.reduce((t,r)
   return{forf,imp,riv,integr,ip,iva,bollo,bc,rit,tot,netto:r2(tot-rit),dic}}
 let FT={id:null,rows:[]};
 function fatShow(pv){$('#fatEd').hidden=pv;$('#fatPv').hidden=!pv}
-function goFat(id,cid,preview,keep,kind){view='fat';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected','false'));$$('.view').forEach(v=>v.hidden=v.id!=='v-fat');
+function goFat(id,cid,preview,keep,kind){view='fat';setTimeout(bnavSync,0);$$('.tabs button').forEach(x=>x.setAttribute('aria-selected','false'));$$('.view').forEach(v=>v.hidden=v.id!=='v-fat');
   if(!keep)FT.kind=kind||'f';const isQ=FT.kind==='q',e=id?(isQ?QL():cur.data.e).find(x=>x.id===id):null;
   if(!keep){FT={kind:FT.kind,id:e?e.id:null,rows:e&&e.lines?e.lines.map(r=>({...r})):[{d:'',q:1,p:''}]};
     $('#ftN').value=e?e.n:(isQ?nextQNum(yOf(today())):nextNum(yOf(today())));$('#ftD').value=e?e.de:today();$('#ftS').value=e&&e.scad?e.scad:addDays(today(),30);$('#ftNote').value=e&&e.note||''}
@@ -1160,7 +1235,7 @@ function renderTodo(){const d=cur.data.s.done||{};$('#todo').innerHTML=todoList(
 $('#todo').onchange=ev=>{const k=ev.target.dataset.k;if(!k)return;const d=cur.data.s.done=cur.data.s.done||{};if(ev.target.checked)d[k]=true;else delete d[k];save();renderTodo()};
 function profRows(s){const g=grp(s),sy=yOf(s.inizio)||new Date().getFullYear(),p=par(sy);
   const cas=s.cassa==='gs'?'INPS Gestione separata, '+(s.gsAl==='ridotta'?'24% (hai già un’altra copertura)':'26,07%')+(s.rivalsa?', con rivalsa del 4% in fattura':'')
-    :isImpresa(s)?CN[s.cassa]+(s.esonero?': esonero per lavoro dipendente full time, niente contributi fissi':', minimo di circa '+eur0(((s.cassa==='art'?24:24.48)*p.min/100+7.44)*(1-(parseFloat(s.rid)||0)/100))+' l’anno anche senza incassi'+(parseFloat(s.rid)?', ridotto del '+parseFloat(s.rid)+'%':''))
+    :isImpresa(s)?CN[s.cassa]+(s.esonero?': esonero per lavoro dipendente full time, niente contributi fissi':', minimo di circa '+eur0((((p.al&&p.al[s.cassa])||AL[s.cassa])*p.min/100+(p.mat??7.44))*(1-(parseFloat(s.rid)||0)/100))+' l’anno anche senza incassi'+(parseFloat(s.rid)?', ridotto del '+parseFloat(s.rid)+'%':''))
     :s.cassa==='cp'?'Cassa professionale'+(s.cpNome?' '+s.cpNome:'')+': '+(s.cpAl||0)+'% con minimo di '+eur0(s.cpMin||0):'nessun contributo calcolato';
   return[['Regime','Forfettario: niente IVA in fattura, imposta sostitutiva al posto dell’IRPEF'],['Imposta',s.startup?'5% dal '+sy+' al '+(sy+4)+', poi 15%':'15%'],
     ['Codice ATECO',(s.ateco25?s.ateco25+' (2025) · ':'')+(s.ateco||'da scegliere')+(s.ateco?' (2007)':'')],['Coefficiente',g?g.c+'%: paghi tasse sul '+g.c+'% di quello che incassi':'da definire con il codice ATECO'],
@@ -1175,7 +1250,7 @@ function renderDic(c){const s=cur.data.s,o=c.Y(selY);$('#dicH').textContent='Dic
   const accI=pv('aI1')+pv('aI2'),saldoI=o.I-accI,g=grp(s);
   const rI=[['Codice attività',(s.ateco25?'ATECO 2025 '+s.ateco25+' · ':'')+'ATECO 2007 '+(s.ateco||'–')],['Ricavi e compensi incassati',eur(o.R0)],['Coefficiente di redditività',(g?g.c:0)+'%'],['Reddito lordo',eur(o.R)],['Contributi previdenziali versati nell’anno',eur(o.D)],['Reddito netto',eur(o.imp)],['Aliquota',o.al+'%'],['Imposta sostitutiva dovuta',eur(o.I)],['Acconti dell’anno',eur(accI)],[saldoI>=0?'Saldo da versare':'Credito da usare in F24',eur(Math.abs(saldoI))]];
   let rC;
-  if(s.cassa==='gs'){const acc=pv('aC1')+pv('aC2');rC=[['Gestione','INPS Gestione separata'],['Reddito imponibile',eur(o.R)],['Aliquota',(s.gsAl==='ridotta'?24:par(selY).gs)+'%'],['Contributi dovuti',eur(o.C.tot)],['Acconti dell’anno',eur(acc)],[o.C.tot-acc>=0?'Saldo da versare':'Credito',eur(Math.abs(o.C.tot-acc))]]}
+  if(s.cassa==='gs'){const acc=pv('aC1')+pv('aC2');rC=[['Gestione','INPS Gestione separata'],['Reddito imponibile',eur(o.R)],['Aliquota',String(s.gsAl==='ridotta'?(par(selY).gsr||24):par(selY).gs).replace('.',',')+'%'],['Contributi dovuti',eur(o.C.tot)],['Acconti dell’anno',eur(acc)],[o.C.tot-acc>=0?'Saldo da versare':'Credito',eur(Math.abs(o.C.tot-acc))]]}
   else if(isImpresa(s)){const acc=pv('aC1')+pv('aC2');rC=s.esonero?[['Gestione',CN[s.cassa]],['Contributi','Esonero per lavoro dipendente full time']]:[['Gestione',CN[s.cassa]],['Reddito d’impresa',eur(o.R)],['Minimale '+selY,eur(par(selY).min*o.months/12)],['Contributi fissi (4 rate)',eur(o.C.fisso)],['Contributi sull’eccedenza',eur(o.C.ecc)],['Acconti eccedenza dell’anno',eur(acc)],[o.C.ecc-acc>=0?'Saldo eccedenza da versare':'Credito',eur(Math.abs(o.C.ecc-acc))]]}
   else rC=[['Previdenza',s.cassa==='cp'?'Cassa professionale: dichiarazione alla cassa con le sue regole':'Nessuna'],['Contributi stimati',eur(o.C.tot)]];
   const row=([a,b])=>`<tr><td>${esc(a)}</td><td class="r nw num">${esc(b)}</td></tr>`;lastDic={rI,rC};$('#dicI').innerHTML=rI.map(row).join('');$('#dicC').innerHTML=rC.map(row).join('');
@@ -1263,6 +1338,7 @@ async function init(){let ok=false;
     const[db,u]=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),t]);
     if(db&&u){const id=await u.id();if(id){DB=db;UID=id;MODE='db';await S.get('accounts');ok=true}}}}catch(e){ok=false}
   if(!ok){MODE='local';DB=null;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+  await loadParams().catch(()=>{});
   let id=PID,data=null;
   try{const ses=LS.get('session')||(MODE==='db'?await S.get('session'):null),acc=await S.get('accounts');const ids=acc&&acc.list?Object.keys(acc.list):[];
     if(ses&&ses.id&&(ses.id===PID||ids.includes(ses.id)))id=ses.id;else if(ids.length)id=ids[0];data=await S.get('acc-'+id);
@@ -1280,7 +1356,7 @@ if('serviceWorker' in navigator&&!window.claude&&!window.AndroidBridge&&location
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;flushNow();setTimeout(()=>location.reload(),300)})}
 /* ---- APK Android: tasto indietro e aggiornamenti ---- */
 window.appBack=()=>{if(!$('#modal').hidden){$('#mNo').click();return true}if(!$('#wiz').hidden){if(WZ.i>0){$('#wBack').click();return true}return false}
-  if(cur&&view!=='pan'){$('.tabs [data-v=pan]').click();window.scrollTo(0,0);return true}return false};
+  if(cur&&view!=='pan'){const back={fat:'fhub',cli:'fhub',sca:'pro',dic:'more',imp:'more'}[view]||(view==='lst'&&['pend','prev'].includes(lstK)?'fhub':'pan');tab(back);window.scrollTo(0,0);return true}return false};
 const REPO='LaBarberiaIT/conti-partita-iva';
 async function checkUpd(manual){if(!window.AndroidBridge)return;let cv=0;try{cv=+AndroidBridge.version()||0}catch(e){}
   try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),nv=+String(j.tag_name||'').replace(/\D/g,'')||0;

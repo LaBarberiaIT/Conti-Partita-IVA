@@ -1,0 +1,9 @@
+{
+  "aggiornato": "2026-12-05",
+  "fonte": "Circolari INPS n. 8/2026 e 14/2026",
+  "nota": "Valori INPS per anno. min = reddito minimale artigiani e commercianti; f1 = limite oltre cui l'aliquota sale di un punto; mass = massimale; gs = aliquota Gestione separata senza altra copertura; gsr = aliquota ridotta (pensionati o già assicurati); mat = contributo maternità annuo; al = aliquote artigiani e commercianti.",
+  "inps": {
+    "2025": { "min": 18555, "f1": 55448, "mass": 120607, "gs": 26.07, "gsr": 24, "mat": 7.44, "al": { "art": 24, "com": 24.48 } },
+    "2026": { "min": 18808, "f1": 56224, "mass": 122295, "gs": 26.07, "gsr": 24, "mat": 7.44, "al": { "art": 24, "com": 24.48 } }
+  }
+}

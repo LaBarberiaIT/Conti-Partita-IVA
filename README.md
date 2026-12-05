@@ -26,6 +26,12 @@ Da ogni fattura creata nell'app, **Fattura elettronica (XML)** produce il file n
 
 L'app programma notifiche sul telefono per gli F24, la dichiarazione e il backup, con l'anticipo scelto in Impostazioni. Al primo uso Android chiede il permesso di mostrare notifiche.
 
+## Valori INPS di ogni anno
+
+Minimale, aliquote e massimali INPS sono nel file `params.json`. L'app lo scarica da qui a ogni apertura (serve internet) e lo usa al posto dei valori che ha dentro, senza bisogno di un APK nuovo.
+
+Ogni anno, quando l'INPS pubblica le circolari (di solito tra gennaio e febbraio), basta aggiungere l'anno nuovo in `params.json` e aggiornare `aggiornato` e `fonte`. Finché l'anno nuovo non c'è, l'app usa i valori dell'ultimo anno disponibile e lo dice in Impostazioni.
+
 ## Codice di sblocco e impronta
 
 L'app si apre direttamente, senza account. Se vuoi, in **Impostazioni → Sicurezza e dati** puoi impostare un codice di 4-8 cifre e, sui telefoni con Android 9 o successivo, attivare lo sblocco con l'impronta. Il codice viene chiesto all'apertura e quando torni nell'app dopo più di un minuto. Se lo dimentichi non si può recuperare: l'unica strada è cancellare i dati e ricaricare un backup.
@@ -47,6 +53,7 @@ Per usare una chiave privata, aggiungi in **Settings → Secrets and variables �
 | Percorso | A cosa serve |
 |---|---|
 | `index.html` | L'app completa |
+| `params.json` | Valori INPS per anno, aggiornabili senza nuovo APK |
 | `ateco.json` | Codici ATECO 2025 e 2007 con le corrispondenze (ISTAT, aggiornamento 2026) |
 | `android/` | Progetto Android che mette l'app dentro l'APK |
 | `.github/workflows/apk.yml` | Costruzione automatica dell'APK e pubblicazione nelle Releases |
