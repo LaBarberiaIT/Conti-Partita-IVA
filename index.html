@@ -353,7 +353,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
       <div class="f"><label for="myMail">Email o PEC</label><input id="myMail"></div>
       <div class="f"><label for="myIban">IBAN per i pagamenti</label><input id="myIban" autocapitalize="characters"></div>
     </div>
-    <div class="f"><label for="sAvv">Promemoria dei pagamenti</label><select id="sAvv"><option value="3">3 giorni prima</option><option value="7">7 giorni prima</option><option value="15">15 giorni prima</option></select></div>
+    <div class="f"><label for="sAvv">Promemoria dei pagamenti</label>
+      <div style="display:flex;gap:10px;align-items:center"><input id="sAvv" type="number" min="1" max="120" step="1" inputmode="numeric" style="max-width:110px"><span>giorni prima della scadenza</span></div>
+      <div class="lgd" id="avvP"><button type="button" data-d="1">1 giorno</button><button type="button" data-d="3">3 giorni</button><button type="button" data-d="7">1 settimana</button><button type="button" data-d="15">15 giorni</button><button type="button" data-d="30">1 mese</button><button type="button" data-d="60">2 mesi</button></div><div class="hint" id="avvH">Da 1 a 120 giorni. Vale per i promemoria nell’app e per il calendario del telefono.</div></div>
     <p class="hint" id="savedTxt"></p>
   </form>
   <div>
@@ -529,6 +531,11 @@ async function pbk(pw,salt){const en=new TextEncoder(),key=await crypto.subtle.i
 const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const defData=()=>({v:1,s:{nome:'',inizio:today(),ateco:'',ateco25:'',atecoDesc:'',gruppo:'',cassa:'gs',gsAl:'piena',rid:'0',cpAl:'',cpMin:'',rivalsa:false,startup:true,dip:'',esonero:false,avv:'7',bcDef:true,excl:[],done:{},onb:false},e:[]});
 
+/* ---- promemoria: anticipo libero ---- */
+const avvDays=()=>{const n=Math.round(+((cur&&cur.data.s.avv)||7));return Math.min(120,Math.max(1,n||7))};
+const avvTxt=n=>n===1?'1 giorno':n===7?'1 settimana':n===14?'2 settimane':n%30===0?(n/30===1?'1 mese':n/30+' mesi'):n+' giorni';
+$('#avvP').onclick=ev=>{const b=ev.target.closest('[data-d]');if(!b)return;$('#sAvv').value=b.dataset.d;$('#sAvv').dispatchEvent(new Event('input',{bubbles:true}));$('#sAvv').dispatchEvent(new Event('change'))};
+$('#sAvv').addEventListener('change',()=>{let n=Math.round(+$('#sAvv').value);if(!n||n<1)n=1;if(n>120)n=120;$('#sAvv').value=n;cur.data.s.avv=String(n);save();$('#avvH').textContent='Ti avviso '+avvTxt(n)+' prima di ogni scadenza. Per avere l\u2019avviso anche sul telefono, rifai \u201cAggiungi al calendario\u201d in Promemoria.'});
 /* ---- anni precedenti ---- */
 const HF=[['ric','Incassato nell\u2019anno'],['I','Imposta sostitutiva dovuta'],['accI','Acconti d\u2019imposta versati'],['C','Contributi dovuti (art./comm.: oltre il minimo)'],['accC','Acconti contributi versati']];
 function renderHist(){const s=cur.data.s,cy=new Date().getFullYear(),sy=yOf(s.inizio)||cy,H=s.hist||{},ys=[];for(let y=cy-1;y>=Math.max(sy,cy-6);y--)ys.push(y);
@@ -997,7 +1004,7 @@ function allDue(c){const s=cur.data.s,cy=new Date().getFullYear(),out=[];
     if(s.cassa==='art'&&y>c.sy)ad(y+'-02-16','Autoliquidazione INAIL '+y,y+'|inail','Premio assicurativo degli artigiani titolari: l’INAIL ti manda l’importo.');}
   const f1=cy+'-01-01',f2=addDays(today(),-60),from=f1<f2?f1:f2,to=addDays(today(),400);
   return out.filter(x=>x.d>=from&&x.d<=to&&!(x.done&&x.d<today())).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
-const urgent=c=>{const lim=addDays(today(),+cur.data.s.avv||7);return allDue(c).filter(x=>!x.done&&x.d<=lim)};
+const urgent=c=>{const lim=addDays(today(),avvDays());return allDue(c).filter(x=>!x.done&&x.d<=lim)};
 function groupDue(L){const m=new Map();for(const x of L){if(!m.has(x.d))m.set(x.d,[]);m.get(x.d).push(x)}
   return[...m].map(([d,it])=>{const mon=it.filter(x=>x.money),open=mon.filter(x=>!x.done);return{d,it,mon,open,tot:open.reduce((s,x)=>s+x.amt,0),allDone:it.every(x=>x.done)}})}
 const dLong=d=>+d.slice(8,10)+' '+MESI_L[+d.slice(5,7)-1]+' '+d.slice(0,4);
@@ -1006,8 +1013,8 @@ function dueBanner(c){const G=groupDue(urgent(c));if(!G.length)return'';const la
   return`<div class="note" style="border:1.5px solid ${late?'var(--warn)':'var(--ink)'}"><strong>${late?'Scadenze passate da sistemare':'Scadenze in arrivo'}</strong>`+G.slice(0,3).map(g=>`<div class="small" style="margin-top:4px">${fmtD(g.d)} · ${esc(gTitle(g))}</div>`).join('')+`<button class="lnk" data-go="pro" style="padding:0;margin-top:4px">Vai ai promemoria</button></div>`}
 $('#warns').addEventListener('click',ev=>{if(ev.target.dataset.go)$(`.tabs [data-v=${ev.target.dataset.go}]`).click()});
 function dueToast(){const G=groupDue(urgent(makeCalc(cur.data)));if(G.length)toast(G.length===1?'Promemoria: '+fmtD(G[0].d)+', '+gTitle(G[0])+'.':'Hai '+G.length+' scadenze nei prossimi giorni.')}
-function renderPro(c){const s=cur.data.s,G=groupDue(allDue(c)),avv=+s.avv||7,lim=addDays(today(),avv);
-  $('#proSub').textContent=`Ogni data è un solo pagamento con F24, anche se contiene più voci. Avviso ${avv} giorni prima; gli importi sono stime su quanto hai registrato finora.`;
+function renderPro(c){const s=cur.data.s,G=groupDue(allDue(c)),avv=avvDays(),lim=addDays(today(),avv);
+  $('#proSub').textContent=`Ogni data è un solo pagamento con F24, anche se contiene più voci. Avviso ${avvTxt(avv)} prima (lo cambi in Impostazioni); gli importi sono stime su quanto hai registrato finora.`;
   $('#proL').innerHTML=G.length?G.map(g=>{const cls=g.allDone?'':g.d<today()?'late':g.d<=lim?'soon':'';
     return`<div class="due ${cls}"><div class="d">${g.d.slice(8,10)} ${MESI[+g.d.slice(5,7)-1]}<small>${g.d.slice(0,4)}</small></div><div class="t"><strong>${g.allDone?'Tutto fatto':esc(g.open.length?(g.open.length>1?'Un solo F24':'F24'):'Da fare')}</strong>${cls==='late'?'<div class="small">Scaduta: se non l’hai pagata, puoi rimediare col ravvedimento operoso.</div>':''}</div><div class="num r nw" style="font-size:20px">${g.open.length?eur(g.tot):''}</div>
     <div class="x" style="flex-direction:column;align-items:stretch;gap:2px">${g.it.map(x=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:14px;${x.done?'opacity:.6':''}"><span>${x.money?'· ':'• '}${esc(x.t)}${x.info&&!x.money?`<br><span class="small mut">${esc(x.info)}</span>`:''}</span><span class="nw">${x.money?eur(x.amt):''}${x.done?' ✓':''}${!x.money&&!x.done?` <button class="lnk" data-dk="${esc(x.key)}" style="min-height:0;padding:0 0 0 6px">Fatto</button>`:''}</span></div>`).join('')}
@@ -1019,7 +1026,7 @@ $('#proL').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const c
     const tot=r2(L.reduce((s,x)=>s+x.amt,0)),bal=pigBal(),take=r2(Math.min(bal,tot));if(take>0)PIG().push({id:rnd(),d:today(),amt:-take,note:'F24 del '+fmtD(b.dataset.gd)});
     save();render();toast((L.length>1?L.length+' voci registrate come pagate':'Pagamento registrato')+(take>0?', '+eur(take)+' presi dal salvadanaio.':' nelle uscite.'))}};
 const icsEsc=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
-$('#icsBtn').onclick=async()=>{const c=makeCalc(cur.data),avv=+cur.data.s.avv||7,st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+$('#icsBtn').onclick=async()=>{const c=makeCalc(cur.data),avv=avvDays(),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const L=allDue(c).filter(x=>!x.done&&x.d>=today());if(!L.length){toast('Nessuna scadenza futura da aggiungere.');return}
   const ev=groupDue(L).map(g=>{const d=g.d.replace(/-/g,''),e=addDays(g.d,1).replace(/-/g,''),sum=g.open.length?'Pagare F24: '+eur(g.tot):g.it.map(x=>x.t).join(' · '),desc=g.it.map(x=>'- '+x.t+(x.money?': '+eur(x.amt):'')).join('\n')+(g.open.length?'\nUn solo modello F24. Importi stimati dall\u2019app Conti Partita IVA.':'');
     return['BEGIN:VEVENT','UID:scad-'+d+'-'+cur.id+'@conti-piva','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+e,'SUMMARY:'+icsEsc(sum),'DESCRIPTION:'+icsEsc(desc),
@@ -1051,7 +1058,7 @@ function profRows(s){const g=grp(s),sy=yOf(s.inizio)||new Date().getFullYear(),p
     :s.cassa==='cp'?'Cassa professionale'+(s.cpNome?' '+s.cpNome:'')+': '+(s.cpAl||0)+'% con minimo di '+eur0(s.cpMin||0):'nessun contributo calcolato';
   return[['Regime','Forfettario: niente IVA in fattura, imposta sostitutiva al posto dell’IRPEF'],['Imposta',s.startup?'5% dal '+sy+' al '+(sy+4)+', poi 15%':'15%'],
     ['Codice ATECO',(s.ateco25?s.ateco25+' (2025) · ':'')+(s.ateco||'da scegliere')+(s.ateco?' (2007)':'')],['Coefficiente',g?g.c+'%: paghi tasse sul '+g.c+'% di quello che incassi':'da definire con il codice ATECO'],
-    ['Previdenza',cas],['Lavoro dipendente',s.dipT==='full'?'sì, a tempo pieno':s.dipT==='part'?'sì, part-time':'no'],['Promemoria',(s.avv||7)+' giorni prima di ogni scadenza'],...Object.entries(s.hist||{}).map(([y,H])=>['Anno '+y,[H.ric!==undefined?'incassato '+eur0(H.ric):'',H.I!==undefined?'imposta '+eur0(H.I):'',H.C!==undefined?'contributi '+eur0(H.C):''].filter(Boolean).join(', ')||'dati parziali'])]}
+    ['Previdenza',cas],['Lavoro dipendente',s.dipT==='full'?'sì, a tempo pieno':s.dipT==='part'?'sì, part-time':'no'],['Promemoria',avvTxt(Math.min(120,Math.max(1,Math.round(+s.avv||7))))+' prima di ogni scadenza'],...Object.entries(s.hist||{}).map(([y,H])=>['Anno '+y,[H.ric!==undefined?'incassato '+eur0(H.ric):'',H.I!==undefined?'imposta '+eur0(H.I):'',H.C!==undefined?'contributi '+eur0(H.C):''].filter(Boolean).join(', ')||'dati parziali'])]}
 function renderProf(){$('#prof').innerHTML='<div class="pkv">'+profRows(cur.data.s).map(([a,b])=>`<span class="mut">${esc(a)}</span><span>${esc(b)}</span>`).join('')+'</div>'}
 
 /* ---- dichiarazione ---- */
@@ -1086,7 +1093,7 @@ const STEPS=[
  {id:'agev',type:'one',show:a=>(a.tipo==='art'||a.tipo==='com')&&a.dip!=='full'&&a.pens!=='si65',q:'Vuoi ridurre i contributi INPS?',help:'Paghi meno subito, ma la pensione cresce meno.',opts:[['0','No, contributi pieni','Circa 4.500 € l’anno di minimo, anche senza incassi'],['35','Riduzione del 35% per forfettari','Va chiesta all’INPS'],['50','Riduzione del 50% per nuovi iscritti','Se ti iscrivi per la prima volta dal 2025, per 36 mesi']]},
  {id:'riv',type:'one',show:a=>a.tipo==='prof'&&a.albo!=='si',q:'Aggiungerai la rivalsa INPS del 4% alle fatture?',help:'È facoltativa: il cliente paga il 4% in più, che per il forfettario conta come ricavo.',opts:[['1','Sì'],['0','No']]},
  {id:'bollo',type:'one',q:'La marca da bollo da 2 € la fai pagare al cliente?',help:'Va su ogni fattura sopra 77,47 €.',opts:[['1','Sì, la aggiungo in fattura'],['0','No, la pago io']]},
- {id:'avv',type:'one',q:'Quanti giorni prima vuoi i promemoria dei pagamenti?',opts:[['3','3 giorni prima'],['7','7 giorni prima'],['15','15 giorni prima']]},
+ {id:'avv',type:'one',q:'Quanto prima vuoi il promemoria dei pagamenti?',help:'Potrai cambiarlo quando vuoi in Impostazioni, con qualsiasi numero di giorni.',opts:[['1','1 giorno prima'],['3','3 giorni prima'],['7','1 settimana prima'],['15','15 giorni prima'],['30','1 mese prima'],['60','2 mesi prima']]},
  {id:'fine',type:'sum',q:'Ecco come ti ho impostato',help:'Controlla e conferma: potrai cambiare tutto in Impostazioni o rifare l’intervista.'}];
 const WZ={a:{},i:0};
 function derive(a,base){const s={...base};s.inizio=a.start||s.inizio||today();if(a.ateco!==undefined){s.ateco=a.ateco;s.ateco25=a.ateco25||'';s.atecoDesc=a.atecoDesc||'';s.atecoDesc25=a.atecoDesc25||'';s.gruppo=''}
