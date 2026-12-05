@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Versione: il flusso di GitHub la imposta a ogni nuovo APK (1, 2, 3…).
+def codiceVersione = (System.getenv('VERSION_CODE') ?: '1') as Integer
+
+// Chiave di firma: sempre la stessa, così ogni nuovo APK si installa sopra il precedente
+// senza perdere i dati. Se nei Secrets del repository c'è una chiave privata, usa quella.
+def chiave = System.getenv('KEYSTORE_FILE') ?: '../firma/conti-piva.keystore'
+def password = System.getenv('KEYSTORE_PASSWORD') ?: 'android'
+def alias = System.getenv('KEY_ALIAS') ?: 'contipiva'
+
+android {
+    namespace 'it.labarberia.contipiva'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'it.labarberia.contipiva'
+        minSdk 24
+        targetSdk 34
+        versionCode codiceVersione
+        versionName String.valueOf(codiceVersione)
+    }
+
+    signingConfigs {
+        fissa {
+            storeFile file(chiave)
+            storePassword password
+            keyAlias alias
+            keyPassword password
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fissa
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.core:core:1.13.1'
+}

@@ -355,6 +355,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <h2 style="margin-bottom:14px">Account</h2>
     <p id="accTxt" style="margin-top:0"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px"><button id="sample">Carica dati di esempio</button><button id="unsample">Elimina dati di esempio</button><button id="xlsBtn2">Esporta Excel</button><button id="logout2">Esci</button></div>
+    <p id="appVer" hidden style="margin:0 0 20px"><span id="appVerT" class="small mut"></span> <button class="lnk" id="appVerB" type="button" style="min-height:0;padding:0 4px">Controlla aggiornamenti</button></p>
     <h3>Backup dei dati</h3>
     <p class="hint">Copia il testo per conservarlo, oppure incollane uno e importalo per sostituire i dati di questo account.</p>
     <textarea id="bk" aria-label="Backup dei dati"></textarea>
@@ -787,9 +788,13 @@ $('#delAcc').onclick=async()=>{const ok=await modal('Eliminare l’account?','Pe
 
 /* ---- file e librerie ---- */
 let lastDic=null;
-async function saveFile(name,data){try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data});return true}}catch(e){if(e&&e.code==='declined')return false}
+const MIME={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ics:'text/calendar',json:'application/json',csv:'text/csv'};
+const toB64=data=>new Promise((res,rej)=>{const b=data instanceof Blob?data:new Blob([data]),r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(b)});
+async function saveFile(name,data){if(window.AndroidBridge){try{return!!AndroidBridge.saveFile(name,await toB64(data),MIME[name.split('.').pop().toLowerCase()]||'application/octet-stream')}catch(e){return false}}
+  try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data});return true}}catch(e){if(e&&e.code==='declined')return false}
   try{const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}catch(e){return false}}
-function loadLib(src,glob){return new Promise((res,rej)=>{if(window[glob])return res(window[glob]);const s=document.createElement('script');s.src=src;s.onload=()=>window[glob]?res(window[glob]):rej(new Error('lib'));s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
+function loadOne(src,glob){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>window[glob]?res(window[glob]):rej(new Error('lib'));s.onerror=()=>{s.remove();rej(new Error('lib'))};document.head.appendChild(s)})}
+async function loadLib(src,glob){if(window[glob])return window[glob];const name=src.split('/').pop();try{return await loadOne('lib/'+name,glob)}catch(e){return loadOne(src,glob)}}
 async function compressImg(file){const url=URL.createObjectURL(file);try{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
   let mx=1400,q=.68,out='';for(let k=0;k<7;k++){const w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,mx/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));
     const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',q);if(out.length<230000)return out;mx*=.8;q=Math.max(.4,q-.07)}return null}finally{URL.revokeObjectURL(url)}}
@@ -1108,12 +1113,22 @@ async function init(){let ok=false;
   finally{$('#aGo').disabled=false;setTab(reg)}}
 init();
 /* ---- app installabile: offline e aggiornamenti ---- */
-if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
+if('serviceWorker' in navigator&&!window.claude&&!window.AndroidBridge&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
   const ask=w=>{if(!w)return;toast('C\u2019è una nuova versione dell\u2019app.',()=>{w.postMessage('skip')},'Aggiorna')};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
   setInterval(()=>reg.update().catch(()=>{}),36e5)}).catch(()=>{});
   let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;flushNow();setTimeout(()=>location.reload(),300)})}
+/* ---- APK Android: tasto indietro e aggiornamenti ---- */
+window.appBack=()=>{if(!$('#modal').hidden){$('#mNo').click();return true}if(!$('#wiz').hidden){if(WZ.i>0){$('#wBack').click();return true}return false}
+  if(cur&&view!=='pan'){$('.tabs [data-v=pan]').click();window.scrollTo(0,0);return true}return false};
+const REPO='LaBarberiaIT/conti-partita-iva';
+async function checkUpd(manual){if(!window.AndroidBridge)return;let cv=0;try{cv=+AndroidBridge.version()||0}catch(e){}
+  try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),nv=+String(j.tag_name||'').replace(/\D/g,'')||0;
+    const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name)),url=a&&String(a.browser_download_url||'');
+    if(nv>cv&&url.startsWith('https://github.com/'))toast('È disponibile la versione '+nv+' dell\u2019app (hai la '+cv+').',()=>AndroidBridge.openUrl(url),'Scarica');
+    else if(manual)toast('Hai già l\u2019ultima versione ('+cv+').')}catch(e){if(manual)toast('Non riesco a controllare gli aggiornamenti: serve internet.')}}
+if(window.AndroidBridge){setTimeout(()=>checkUpd(false),4000);const vb=$('#appVer');if(vb){vb.hidden=false;let v='';try{v=AndroidBridge.version()}catch(e){}$('#appVerT').textContent='Versione app '+v;$('#appVerB').onclick=()=>checkUpd(true)}}
 }
 </script>
 </body></html>

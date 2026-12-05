@@ -1,45 +1,40 @@
 # Conti Partita IVA
 
-App per tenere i conti di una partita IVA in regime forfettario: fatture con numero progressivo e PDF, spese con foto degli scontrini, rubrica clienti, imposta sostitutiva e contributi INPS calcolati per codice ATECO e cassa, scadenze degli F24 con promemoria, salvadanaio delle tasse, riepilogo per la dichiarazione ed export Excel.
-
-Funziona nel browser, si installa sul telefono e lavora anche offline. I dati restano solo sul dispositivo: usa **Impostazioni → Scarica backup** ogni tanto e conserva il file su Drive o per email.
+App Android per tenere i conti di una partita IVA in regime forfettario: fatture con numero progressivo e PDF, spese con foto degli scontrini, rubrica clienti, imposta sostitutiva e contributi INPS calcolati per codice ATECO e cassa, scadenze degli F24 con promemoria, salvadanaio delle tasse, riepilogo per la dichiarazione ed export Excel.
 
 > Le cifre sono stime basate sulle regole 2026 del forfettario e sulle circolari INPS 8/2026 e 14/2026. Non sostituiscono un commercialista.
 
-## 1. Metti l'app online (una volta sola)
+## Scaricare l'APK
 
-1. Su GitHub apri il repository e vai in **Settings → Pages**.
-2. In **Build and deployment → Source** scegli **GitHub Actions**.
-3. Vai nella scheda **Actions**: il flusso **Pubblica l'app** parte da solo a ogni modifica. Se non è partito, aprilo e premi **Run workflow**.
-4. Dopo un minuto l'app è online su:
-   **https://labarberiait.github.io/conti-partita-iva/**
+Ultima versione, sempre allo stesso link:
 
-Già da qui puoi installarla: aprila con Chrome sul telefono, menu ⋮ → **Installa app**.
+**https://github.com/LaBarberiaIT/conti-partita-iva/releases/latest/download/Conti-Partita-IVA.apk**
 
-## 2. Crea l'APK
+Aprilo dal telefono, scarica il file e installalo. La prima volta Android chiede di consentire l'installazione di app da quella fonte (Chrome o File).
 
-1. Vai su **https://www.pwabuilder.com**, incolla l'indirizzo dell'app e premi **Start**.
-2. Premi **Package for stores → Android → Generate package**. Come package ID va bene `io.github.labarberiait.contipiva`.
-3. Scarica lo zip. Dentro trovi:
-   - il file **.apk**, da installare sul telefono (Android chiederà di consentire l'installazione da questa fonte);
-   - il file **signing.keystore** e le password in **signing-key-info.txt**. **Conservali in un posto sicuro**: servono se un giorno vorrai rifare l'APK con la stessa firma o pubblicarlo sul Play Store.
-   - il file **assetlinks.json** (vedi il passo 4).
+## Aggiornamenti
 
-## 3. Gli aggiornamenti
+A ogni modifica di questo repository, GitHub costruisce da solo un nuovo APK (scheda **Actions**, flusso **Crea l'APK**) e lo pubblica nelle **Releases** con un numero di versione più alto.
 
-L'APK non contiene l'app: apre la versione online. Quando i file di questo repository cambiano, il flusso **Pubblica l'app** la rimette online con un nuovo numero di versione. Alla prossima apertura il telefono scarica la nuova versione e mostra **"C'è una nuova versione dell'app" → Aggiorna**. Non serve reinstallare l'APK.
+L'app controlla da sola se c'è una versione nuova e mostra **"È disponibile la versione N" → Scarica**. Installa il nuovo APK sopra quello vecchio: i dati restano. Puoi controllare anche a mano da **Impostazioni → Controlla aggiornamenti**.
 
-## 4. Togliere la barra dell'indirizzo (facoltativo)
+## I dati
 
-Finché Android non verifica che sito e APK sono tuoi, in alto può comparire una barra con l'indirizzo. Per toglierla il file `assetlinks.json` di PWABuilder deve stare su `https://labarberiait.github.io/.well-known/assetlinks.json`, cioè nella radice del dominio, non in questo repository. Serve quindi un secondo repository chiamato **labarberiait.github.io** con dentro la cartella `.well-known` e quel file.
+Fatture, spese, clienti e foto restano solo sul telefono, dentro l'app. Usa ogni tanto **Impostazioni → Scarica backup** e salva il file su Drive o mandalo per email. Se disinstalli l'app i dati si cancellano: reinstallandola puoi importare il backup.
+
+## Firma dell'APK
+
+Per installare ogni aggiornamento sopra il precedente, l'APK è firmato sempre con la stessa chiave: `android/firma/conti-piva.keystore`, password `android`. È una chiave di uso personale ed è pubblica come il repository. Va bene per un'app che installi sul tuo telefono, non per pubblicarla sul Play Store.
+
+Per usare una chiave privata, aggiungi in **Settings → Secrets and variables → Actions** i secret `KEYSTORE_B64` (il file .keystore in base64), `KEYSTORE_PASSWORD` e `KEY_ALIAS`: il flusso la usa al posto di quella pubblica. Attenzione: cambiando chiave il primo aggiornamento va installato dopo aver disinstallato la versione vecchia, quindi prima scarica il backup.
 
 ## File
 
-| File | A cosa serve |
+| Percorso | A cosa serve |
 |---|---|
 | `index.html` | L'app completa |
 | `ateco.json` | Codici ATECO 2025 e 2007 con le corrispondenze (ISTAT, aggiornamento 2026) |
-| `manifest.webmanifest` | Nome, icone e colori dell'app installata |
-| `sw.js` | Funzionamento offline e aggiornamenti |
+| `android/` | Progetto Android che mette l'app dentro l'APK |
+| `.github/workflows/apk.yml` | Costruzione automatica dell'APK e pubblicazione nelle Releases |
 | `icons/` | Icone dell'app |
-| `.github/workflows/pubblica.yml` | Pubblicazione automatica su GitHub Pages |
+| `manifest.webmanifest`, `sw.js` | Servono solo se un giorno vorrai usarla anche come sito installabile |
