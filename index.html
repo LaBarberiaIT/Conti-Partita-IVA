@@ -42,28 +42,26 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 #auth .side h1{font-size:clamp(36px,6vw,64px)}
 #auth .box{padding:clamp(28px,6vw,80px) max(5vw,20px);display:flex;flex-direction:column;justify-content:center;max-width:520px}
 .seg{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnk);border-color:var(--btn)}
-@media(max-width:760px){#auth{grid-template-columns:1fr}#auth .side{min-height:38vh}}
+@media(max-width:760px){#auth{grid-template-columns:1fr;align-content:start}#auth .side{min-height:0;padding-block:24px}#auth .side h1{font-size:28px}#auth .side p{display:none}#auth .box{padding-top:24px}}
 </style>
-<section id="auth">
+<section id="auth" hidden>
   <div class="side">
     <h1>I conti della tua partita IVA, sempre in tasca.</h1>
-    <p style="margin:0;max-width:34em">Registra fatture e uscite. L'app calcola imposta sostitutiva, contributi INPS e scadenze del regime forfettario in base al tuo codice ATECO e alla tua cassa.</p>
+    <p style="margin:0;max-width:34em">Fatture, spese, imposta sostitutiva, contributi INPS e scadenze del regime forfettario, calcolati sul tuo codice ATECO e sulla tua cassa.</p>
   </div>
   <div class="box">
-    <div class="seg" role="group"><button id="tLogin" aria-pressed="true">Accedi</button><button id="tReg" aria-pressed="false">Crea account</button></div>
-    <form id="authForm" novalidate>
-      <div class="f"><label for="aPhone">Numero di telefono</label><input id="aPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="es. 333 123 4567"></div>
-      <div class="f"><label for="aPw">Password</label><input id="aPw" type="password" autocomplete="current-password"></div>
-      <div class="f" id="aPw2W" hidden><label for="aPw2">Ripeti password</label><input id="aPw2" type="password" autocomplete="new-password"></div>
-      <div class="f" id="aBkW" hidden><label for="aBk">Hai un backup? Caricalo qui (facoltativo)</label><input id="aBk" type="file"><div class="hint">Dopo aver reinstallato l'app: scegli il file "Backup conti partita IVA…" e ritrovi tutto, foto comprese.</div></div>
-      <label class="chk" style="border:0;padding:4px 0 12px"><input type="checkbox" id="aStay" checked><span>Resta collegato</span></label>
-      <p id="aErr" class="warn small" role="alert"></p>
-      <button class="pri" id="aGo" type="submit" style="width:100%" disabled>Collegamento…</button>
+    <h2 style="margin-bottom:6px">App bloccata</h2>
+    <p class="mut" style="margin:0 0 18px">Inserisci il codice di sblocco.</p>
+    <form id="lkF" novalidate>
+      <div class="f"><label for="lkPin">Codice</label><input id="lkPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" style="font-size:24px;letter-spacing:.3em;text-align:center"></div>
+      <p id="lkErr" class="warn small" role="alert"></p>
+      <button class="pri" type="submit" id="lkGo" style="width:100%">Sblocca</button>
     </form>
-    <p class="hint" id="aMode"></p>
-    <p class="hint">Account di prova: numero e password proteggono i dati dentro l'app. Puoi eliminarlo e ricrearlo quando vuoi. Non usare la password di altri servizi.</p>
+    <button type="button" id="lkBio" style="width:100%;margin-top:10px" hidden>Usa l’impronta</button>
+    <button type="button" class="lnk" id="lkForgot" style="margin-top:14px;padding:0">Codice dimenticato?</button>
   </div>
 </section>
+<style>#boot{min-height:60vh;display:grid;place-items:center;color:var(--mut)}#boot[hidden]{display:none}</style><div id="boot">Caricamento…</div>
 
 <style>
 #app[hidden]{display:none}
@@ -80,7 +78,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
   <header class="top">
     <span class="brand">Conti Partita IVA</span>
     <label for="yearSel" class="small mut" style="margin:0">Anno</label><select id="yearSel"></select>
-    <span class="small mut nw" id="who"></span><button id="refresh" class="pri" aria-label="Aggiorna i calcoli">Aggiorna</button><button id="logout">Esci</button>
+    <button id="refresh" class="pri" aria-label="Aggiorna i calcoli">Aggiorna</button>
   </header>
   <nav class="tabs" role="tablist">
     <button role="tab" data-v="pan" aria-selected="true">Panoramica</button><button role="tab" data-v="mov" aria-selected="false">Movimenti</button><button role="tab" data-v="cli" aria-selected="false">Clienti</button><button role="tab" data-v="pro" aria-selected="false">Promemoria</button><button role="tab" data-v="sca" aria-selected="false">Scadenze</button><button role="tab" data-v="dic" aria-selected="false">Dichiarazione</button><button role="tab" data-v="imp" aria-selected="false">Impostazioni</button>
@@ -353,9 +351,14 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <p class="hint" id="savedTxt"></p>
   </form>
   <div>
-    <h2 style="margin-bottom:14px">Account</h2>
+    <h2 style="margin-bottom:14px">Sicurezza e dati</h2>
+    <h3>Codice di sblocco</h3>
+    <p class="hint" id="pinTxt"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px" id="pinBtns"></div>
+    <label class="chk" id="bioRow" hidden style="border:0;padding:4px 0 20px"><input type="checkbox" id="bioChk"><span>Sblocca con l’impronta</span></label>
+    <h3>I tuoi dati</h3>
     <p id="accTxt" style="margin-top:0"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px"><button id="sample">Carica dati di esempio</button><button id="unsample">Elimina dati di esempio</button><button id="xlsBtn2">Esporta Excel</button><button id="logout2">Esci</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px"><button id="sample">Carica dati di esempio</button><button id="unsample">Elimina dati di esempio</button><button id="xlsBtn2">Esporta Excel</button></div>
     <p id="appVer" hidden style="margin:0 0 20px"><span id="appVerT" class="small mut"></span> <button class="lnk" id="appVerB" type="button" style="min-height:0;padding:0 4px">Controlla aggiornamenti</button></p>
     <h3>Backup dei dati</h3>
     <p class="hint">"Scarica backup" crea un file con tutti i dati, foto degli scontrini comprese: salvalo su Drive o mandalo per email. Per ripristinarlo usa "Carica backup", oppure caricalo quando crei l'account dopo aver reinstallato l'app.</p>
@@ -363,9 +366,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <details><summary class="small">Backup come testo</summary><p class="hint">Copia il testo per conservarlo, oppure incollane uno e importalo. Il testo non contiene le foto.</p>
     <textarea id="bk" aria-label="Backup dei dati"></textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 28px"><button id="bkCopy">Copia backup</button><button id="bkImp">Importa</button></div></details>
-    <h3>Elimina account</h3>
-    <p class="hint">Cancella account, fatture e impostazioni. Non si può annullare.</p>
-    <button class="dang" id="delAcc">Elimina account</button>
+    <h3>Cancella tutti i dati</h3>
+    <p class="hint">Cancella fatture, spese, clienti, foto e impostazioni, e riparte da zero. Non si può annullare: prima scarica un backup.</p>
+    <button class="dang" id="delAcc">Cancella tutti i dati</button>
   </div>
 </div></main>
 </div>
@@ -517,34 +520,40 @@ async function pbk(pw,salt){const en=new TextEncoder(),key=await crypto.subtle.i
 const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const defData=()=>({v:1,s:{nome:'',inizio:today(),ateco:'',ateco25:'',atecoDesc:'',gruppo:'',cassa:'gs',gsAl:'piena',rid:'0',cpAl:'',cpMin:'',rivalsa:false,startup:true,dip:'',esonero:false,avv:'7',bcDef:true,excl:[],done:{},onb:false},e:[]});
 
-/* ---- accesso ---- */
-let reg=false;
-function setTab(r){reg=r;$('#tLogin').setAttribute('aria-pressed',!r);$('#tReg').setAttribute('aria-pressed',r);$('#aPw2W').hidden=!r;$('#aBkW').hidden=!r;$('#aPw').autocomplete=r?'new-password':'current-password';$('#aErr').textContent='';if(!$('#aGo').disabled)$('#aGo').textContent=r?'Crea account':'Accedi'}
-$('#tLogin').onclick=()=>setTab(false);$('#tReg').onclick=()=>setTab(true);
-$('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const er=$('#aErr');er.textContent='';
-  const ph=$('#aPhone').value.replace(/\D/g,''),pw=$('#aPw').value;
-  if(ph.length<8||ph.length>15){er.textContent='Inserisci un numero di telefono valido.';return}
-  if(pw.length<6){er.textContent='La password deve avere almeno 6 caratteri.';return}
-  $('#aGo').disabled=true;
-  try{const acc=(await S.get('accounts'))||{list:{}};
-    if(reg){if($('#aPw2').value!==pw){er.textContent='Le due password non coincidono.';return}
-      if(acc.list[ph]){er.textContent='Esiste già un account con questo numero: accedi.';return}
-      const salt=rnd();acc.list[ph]={salt,h:await pbk(pw,salt),c:today()};await S.set('accounts',acc);
-      let data=defData(),rest=false;const bf=$('#aBk').files[0];
-      if(bf){try{const parsed=parseBackup(await bf.text());data=await applyBackup(parsed);rest=true}catch(e){er.textContent='Il file scelto non è un backup valido: togli il file o scegline un altro.';delete acc.list[ph];await S.set('accounts',acc);return}}
-      await S.set('acc-'+ph,data);await keep(ph);$('#aBk').value='';open(ph,data);if(rest)toast('Backup ripristinato: hai ritrovato tutti i tuoi dati.')}
-    else{const a=acc.list[ph];if(!a||await pbk(pw,a.salt)!==a.h){er.textContent='Numero o password non corretti.';return}
-      const data=(await S.get('acc-'+ph))||defData();await keep(ph);open(ph,data)}
-  }catch(e){er.textContent='Qualcosa non ha funzionato: '+(e&&e.message||'riprova.')}
-  finally{$('#aGo').disabled=false}});
-function open(id,data){data.s={...defData().s,...data.s};data.e=data.e||[];cur={id,data};$('#aPw').value=$('#aPw2').value='';
-  try{sessionStorage.setItem('piva:who',id)}catch(e){}
-  $('#auth').hidden=true;$('#app').hidden=false;$('#who').textContent='+'+id.replace(/(\d{3})(?=\d)/g,'$1 ');
+/* ---- profilo unico e sblocco ---- */
+const PID='locale';let locked=false,hiddenAt=0,pendingOpen=null;
+function open(id,data){data.s={...defData().s,...data.s};data.e=data.e||[];cur={id,data};LS.set('session',{id});
+  $('#boot').hidden=true;$('#auth').hidden=true;$('#app').hidden=false;locked=false;
   const sy=yOf(data.s.inizio)||new Date().getFullYear(),cy=new Date().getFullYear();selY=Math.max(cy,sy);fillSettings();render();if(!data.s.onb)wizOpen();else dueToast()}
-async function keep(ph){try{if($('#aStay').checked){await S.set('session',{id:ph,t:Date.now()});LS.set('session',{id:ph})}else{await S.del('session');LS.del('session')}}catch(e){}}
-function logout(){if(typeof wizClose==='function')wizClose();cur=null;S.del('session').catch(()=>{});LS.del('session');try{sessionStorage.removeItem('piva:who')}catch(e){}$('#app').hidden=true;$('#auth').hidden=false;setTab(false)}
-$('#logout').onclick=$('#logout2').onclick=logout;
-
+const hasBio=()=>{try{return!!(window.AndroidBridge&&AndroidBridge.canBiometric&&AndroidBridge.canBiometric())}catch(e){return false}};
+function showLock(){locked=true;$('#boot').hidden=true;$('#app').hidden=true;$('#auth').hidden=false;$('#lkPin').value='';$('#lkErr').textContent='';
+  const s=(cur||pendingOpen).data.s,bio=s.bio&&hasBio();$('#lkBio').hidden=!bio;if(bio)setTimeout(askBio,350);else setTimeout(()=>$('#lkPin').focus(),100)}
+function unlocked(){$('#lkPin').value='';if(pendingOpen){const p=pendingOpen;pendingOpen=null;open(p.id,p.data)}else{locked=false;$('#auth').hidden=true;$('#app').hidden=false;render()}}
+function askBio(){try{AndroidBridge.biometric()}catch(e){}}
+window.onBio=ok=>{if(ok&&locked)unlocked();else if(locked)$('#lkPin').focus()};
+$('#lkBio').onclick=askBio;
+$('#lkF').addEventListener('submit',async ev=>{ev.preventDefault();const s=(cur||pendingOpen).data.s,pin=$('#lkPin').value.trim();if(!pin)return;$('#lkGo').disabled=true;
+  try{if(await pbk(pin,s.pinS)===s.pinH)unlocked();else{$('#lkErr').textContent='Codice sbagliato.';$('#lkPin').value='';$('#lkPin').focus()}}finally{$('#lkGo').disabled=false}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(cur&&!locked&&cur.data.s.pinH&&hiddenAt&&Date.now()-hiddenAt>60000){if(typeof wizClose==='function'&&!$('#wiz').hidden){}showLock()}});
+async function wipeAll(){const d=cur||pendingOpen;try{for(const e of d.data.e)if(e.img)await S.del('img-'+e.img).catch(()=>{})}catch(e){}
+  const data=defData();await S.set('acc-'+d.id,data);pendingOpen=null;cur=null;open(d.id,data)}
+$('#lkForgot').onclick=async()=>{if(!await modal('Codice dimenticato','Per sicurezza il codice non si può recuperare. L’unica strada è cancellare i dati dell’app e ripartire, ricaricando poi il tuo ultimo backup.','<label for="mWipe">Per confermare scrivi CANCELLA</label><input id="mWipe" autocomplete="off">','Cancella tutto'))return;
+  if($('#mWipe').value.trim().toUpperCase()!=='CANCELLA'){toast('Non hai scritto CANCELLA: non ho toccato niente.');return}await wipeAll();toast('Dati cancellati. Se hai un backup caricalo nella prima schermata.')};
+/* codice e impronta nelle impostazioni */
+function pinModal(title,body,needOld){return modal(title,body,(needOld?'<label for="pOld">Codice attuale</label><input id="pOld" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="margin-bottom:10px">':'')+
+  (title.startsWith('Togli')?'':'<label for="pNew">Nuovo codice (da 4 a 8 cifre)</label><input id="pNew" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="margin-bottom:10px"><label for="pNew2">Ripeti il nuovo codice</label><input id="pNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="off">'),'Conferma')}
+async function checkOld(){const s=cur.data.s;return await pbk(($('#pOld')||{}).value||'',s.pinS)===s.pinH}
+async function readNew(){const a=$('#pNew').value.trim(),b=$('#pNew2').value.trim();if(!/^\d{4,8}$/.test(a)){toast('Il codice deve avere da 4 a 8 cifre.');return null}if(a!==b){toast('I due codici non coincidono.');return null}return a}
+function renderPin(){const s=cur.data.s,on=!!s.pinH;$('#pinTxt').textContent=on?'Attivo: l’app chiede il codice all’apertura e quando ci torni dopo più di un minuto.':'Facoltativo. Se lo imposti, l’app lo chiede all’apertura. Blocca l’accesso all’app, ma i dati sul telefono non vengono cifrati.';
+  $('#pinBtns').innerHTML=on?'<button type="button" data-pin="chg">Cambia codice</button><button type="button" class="dang" data-pin="off">Togli codice</button>':'<button type="button" class="pri" data-pin="on">Imposta un codice</button>';
+  const bio=hasBio();$('#bioRow').hidden=!(on&&bio);$('#bioChk').checked=!!s.bio}
+$('#pinBtns').onclick=async ev=>{const b=ev.target.closest('[data-pin]');if(!b)return;const s=cur.data.s,a=b.dataset.pin;
+  if(a==='on'){if(!await pinModal('Imposta un codice','Lo chiederò ogni volta che apri l’app. Se lo dimentichi non si può recuperare: tieni un backup.',false))return;const n=await readNew();if(!n)return;s.pinS=rnd();s.pinH=await pbk(n,s.pinS);save();renderPin();toast(hasBio()?'Codice impostato. Puoi attivare anche l’impronta.':'Codice impostato.')}
+  if(a==='chg'){if(!await pinModal('Cambia codice','',true))return;if(!await checkOld()){toast('Il codice attuale non è giusto.');return}const n=await readNew();if(!n)return;s.pinS=rnd();s.pinH=await pbk(n,s.pinS);save();toast('Codice cambiato.')}
+  if(a==='off'){if(!await pinModal('Togli codice','L’app si aprirà senza chiedere niente.',true))return;if(!await checkOld()){toast('Il codice attuale non è giusto.');return}delete s.pinH;delete s.pinS;s.bio=false;save();renderPin();toast('Codice tolto.')}};
+let bioArm=false;
+$('#bioChk').onchange=()=>{const s=cur.data.s;if(!$('#bioChk').checked){s.bio=false;save();return}$('#bioChk').checked=false;bioArm=true;askBio()};
+const _onBio=window.onBio;window.onBio=ok=>{if(bioArm){bioArm=false;if(ok){cur.data.s.bio=true;save();renderPin();toast('Impronta attivata.')}else toast('Impronta non attivata.');return}_onBio(ok)};
 /* ---- interfaccia ---- */
 let selY=new Date().getFullYear(),view='pan',editF=null,editU=null;
 $$('.tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.view').forEach(v=>v.hidden=v.id!=='v-'+view);render()});
@@ -772,7 +781,7 @@ $('#sCa').addEventListener('change',()=>{cur.data.s.cassaSet=true});
 $('#sAt').addEventListener('input',()=>{cur.data.s.atecoDesc=((COMMON.find(x=>x[0]===$('#sAt').value.trim())||[])[1])||''});
 $('#set').addEventListener('input',ev=>{if(ev.target.id==='aQ')return;const s=cur.data.s;for(const[id,k]of Object.entries(F))s[k]=$('#'+id).value;s.rivalsa=$('#sRiv').value==='1';s.esonero=$('#sEs').value==='1';s.startup=$('#sSt').value==='1';if(!s.inizio)s.inizio=today();setHints();fPrev();save()});
 $('#set').addEventListener('submit',e=>e.preventDefault());
-function renderAcc(){$('#accTxt').innerHTML=`Account <strong>${esc($('#who').textContent)}</strong>. `+(MODE==='db'?'I dati sono salvati nel tuo spazio privato su Claude: li vedi solo tu, anche da altri dispositivi.':'I dati sono salvati solo in questo browser.');$('#bk').value=JSON.stringify(cur.data)}
+function renderAcc(){$('#accTxt').textContent=MODE==='db'?'I dati sono salvati nel tuo spazio privato su Claude: li vedi solo tu.':'I dati sono salvati solo su questo telefono. Scarica ogni tanto un backup.';$('#bk').value=JSON.stringify(cur.data);renderPin()}
 async function buildBackup(){const o=JSON.parse(JSON.stringify(cur.data));o.img={};for(const e of cur.data.e)if(e.img&&!o.img[e.img]){try{const d=await S.get('img-'+e.img);if(d&&typeof d.d==='string')o.img[e.img]=d.d}catch(x){}}o.creato=today();return o}
 function parseBackup(txt){const d=JSON.parse(txt);if(!d||typeof d!=='object'||!d.s||!Array.isArray(d.e))throw new Error('bk');return d}
 async function applyBackup(d){const img=d.img&&typeof d.img==='object'?d.img:{};let n=0;
@@ -781,11 +790,11 @@ async function applyBackup(d){const img=d.img&&typeof d.img==='object'?d.img:{};
 $('#bkDl2').onclick=async()=>{const b=$('#bkDl2');b.disabled=true;try{const o=await buildBackup(),ok=await saveFile('Backup conti partita IVA '+today()+'.json',JSON.stringify(o));toast(ok?'Backup pronto: salvalo su Drive o mandalo per email.':'Download annullato.')}finally{b.disabled=false}};
 $('#bkUp').onclick=()=>$('#bkFile').click();
 $('#bkFile').onchange=async()=>{const f=$('#bkFile').files[0];$('#bkFile').value='';if(!f)return;let d;try{d=parseBackup(await f.text())}catch(e){toast('Questo file non è un backup dell\u2019app.');return}
-  const n=d.e.length;if(!await modal('Caricare il backup?','Il file contiene '+n+' movimenti'+(d.creato?' ed è del '+fmtD(d.creato):'')+'. Sostituisce i dati di questo account.','','Carica'))return;
-  cur.data=await applyBackup(d);save();fillSettings();render();toast('Backup caricato: dati ripristinati.')};
+  const n=d.e.length;if(!await modal('Caricare il backup?','Il file contiene '+n+' movimenti'+(d.creato?' ed è del '+fmtD(d.creato):'')+'. Sostituisce i dati che ci sono ora nell\u2019app.','','Carica'))return;
+  cur.data=await applyBackup(d);cur.data.s.onb=true;save();if(!$('#wiz').hidden)wizClose();fillSettings();render();toast('Backup caricato: dati ripristinati.')};
 $('#bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(cur.data));toast('Backup copiato.')}catch(e){$('#bk').select();toast('Seleziona il testo e copialo a mano.')}};
 $('#bkImp').onclick=async()=>{let d;try{d=JSON.parse($('#bk').value);if(!d||typeof d!=='object'||!d.s||!Array.isArray(d.e))throw 0}catch(e){toast('Il testo non è un backup valido.');return}
-  if(!await modal('Importare il backup?','Sostituisce impostazioni e movimenti di questo account.','','Importa'))return;
+  if(!await modal('Importare il backup?','Sostituisce i dati che ci sono ora nell\u2019app.','','Importa'))return;
   cur.data=await applyBackup(d);save();fillSettings();render();toast('Backup importato.')};
 $('#sample').onclick=async()=>{if(cur.data.e.length&&!await modal('Aggiungere dati di esempio?','Aggiungo alcune fatture e una spesa di esempio ai tuoi movimenti. Potrai eliminarle una per una.','','Aggiungi'))return;
   const y=selY,cm=y===new Date().getFullYear()?new Date().getMonth()+1:12,s=cur.data.s;if(!s.ateco){s.ateco='62.10.00'}if(!s.inizio||s.inizio>y+'-01-05')s.inizio=y+'-01-01';
@@ -795,10 +804,8 @@ $('#sample').onclick=async()=>{if(cur.data.e.length&&!await modal('Aggiungere da
   const sx=[['attr',890,'Computer portatile (esempio)','MediaWorld',2],['soft',12.99,'Abbonamento software (esempio)','Canva',0],['tel',9.99,'Ricarica telefono (esempio)','Iliad',0],['trasp',60,'Benzina (esempio)','Eni',0],['form',35,'Libro di formazione (esempio)','Feltrinelli',4],['pubb',80,'Sponsorizzata social (esempio)','Meta',6],['prof',300,'Commercialista (esempio)','Studio Rossi',3]];
   for(const[cat,amt,desc,forn,mo]of sx){const ms=mo?[mo]:Array.from({length:cm},(_,i)=>i+1);for(const m of ms)if(m<=cm)cur.data.e.push({id:rnd(),ex:true,t:'u',ut:'spesa',cat,amt,desc,forn,d:y+'-'+pad(m)+'-12'})}
   save();fillSettings();render();toast('Dati di esempio aggiunti.')};
-$('#delAcc').onclick=async()=>{const ok=await modal('Eliminare l’account?','Per confermare scrivi la password. Tutti i dati vengono cancellati.','<label for="mPw">Password</label><input id="mPw" type="password" autocomplete="current-password">','Elimina');
-  if(!ok)return;const pw=$('#mPw').value;try{const acc=(await S.get('accounts'))||{list:{}},a=acc.list[cur.id];
-    if(!a||await pbk(pw,a.salt)!==a.h){toast('Password non corretta: account non eliminato.');return}
-    delete acc.list[cur.id];await chain;await S.set('accounts',acc);await S.del('acc-'+cur.id);logout();$('#aErr').textContent='Account eliminato. Puoi crearne uno nuovo.'}catch(e){toast('Eliminazione non riuscita: riprova.')}};
+$('#delAcc').onclick=async()=>{if(!await modal('Cancellare tutti i dati?','Fatture, spese, clienti, foto e impostazioni spariscono da questo telefono. Se non hai un backup non si possono recuperare.','<label for="mWipe">Per confermare scrivi CANCELLA</label><input id="mWipe" autocomplete="off">','Cancella tutto'))return;
+  if($('#mWipe').value.trim().toUpperCase()!=='CANCELLA'){toast('Non hai scritto CANCELLA: non ho toccato niente.');return}await chain;await wipeAll();toast('Dati cancellati.')};
 
 /* ---- file e librerie ---- */
 let lastDic=null;
@@ -1079,7 +1086,7 @@ function renderW(){const V=visSteps();WZ.i=Math.min(WZ.i,V.length-1);const st=V[
   if(st.type==='one'){if(st.id==='tipo'&&!a.tipo){const h=cHint(a.ateco);if(h)a.tipo=h==='gs'?'prof':h}
     B.innerHTML=st.opts.map(([v,l,d])=>`<button type="button" class="opt" data-v="${v}" aria-pressed="${a[st.id]===v}">${esc(l)}${d?`<small>${esc(d)}</small>`:''}</button>`).join('')}
   else if(st.type==='multi'){const cur0=a[st.id]||[];B.innerHTML=st.opts.map(([v,l,d])=>`<button type="button" class="opt" data-m="${v}" aria-pressed="${cur0.includes(v)}">${esc(l)}${d?`<small>${esc(d)}</small>`:''}</button>`).join('')}
-  else if(st.type==='date')B.innerHTML=`<label for="wD">Data di apertura</label><input id="wD" type="date" value="${esc(a.start||today())}">`;
+  else if(st.type==='date')B.innerHTML=`<label for="wD">Data di apertura</label><input id="wD" type="date" value="${esc(a.start||today())}"><p class="note" style="margin-top:18px">Hai già usato l\u2019app e hai un backup? <button type="button" class="lnk" id="wBk" style="padding:0;min-height:0">Caricalo e salta l\u2019intervista</button></p>`;
   else if(st.type==='form')B.innerHTML=st.fields.map(([k,l,t])=>`<div class="f"><label for="wf-${k}">${esc(l)}</label><input id="wf-${k}" data-k="${k}" type="${t}" ${t==='number'?'inputmode="decimal" min="0" step="0.01"':''} value="${esc(a[k]??'')}"></div>`).join('');
   else if(st.type==='ateco'){B.innerHTML=`<p class="note" id="wAsel" style="margin:0 0 10px"></p><input id="wAq" type="search" placeholder="Scrivi un mestiere o un numero: barbiere, software, 96.21…" autocomplete="off" aria-label="Cerca il codice ATECO"><div id="wAl" class="alist" role="listbox"></div><div id="wAp"></div>${AT?'':'<div class="f" style="margin-top:10px"><label for="wAc">Oppure scrivi il codice</label><input id="wAc" inputmode="decimal" placeholder="es. 96.02.01"></div>'}`;
     wAtecoSel();$('#wAq').oninput=wAtecoList;wAtecoList();if($('#wAc'))$('#wAc').oninput=e=>{a.ateco=e.target.value.trim();a.atecoDesc='';wAtecoSel()}}
@@ -1090,7 +1097,7 @@ function wAtecoList(){const q=norm($('#wAq').value.trim()),L=$('#wAl');if(!q){L.
   const ws=q.split(/\s+/),qd=/^[\d.\s]+$/.test(q)?q.replace(/\D/g,''):'';
   const hit=AT?AT.A.filter(x=>qd?x.d.startsWith(qd):ws.every(w=>x.n.includes(w))).slice(0,40):COMMON.filter(([c,t])=>qd?c.replace(/\D/g,'').startsWith(qd):ws.every(w=>norm(t).includes(w))).slice(0,40).map(([c,t])=>({c,t,m:[]}));
   L.innerHTML=hit.length?hit.map(x=>`<button type="button" data-c="${x.c}"><b>${x.c}</b><span>${esc(x.t)}</span><span class="small mut nw">${[...new Set((x.m.length?x.m:[x]).map(m=>coefOf(m.c)))].join('/')}%</span></button>`).join(''):'<p class="small mut" style="padding:12px;margin:0">Nessun codice trovato.</p>'}
-$('#wBody').addEventListener('click',ev=>{const a=WZ.a,st=visSteps()[WZ.i],b=ev.target.closest('button');if(!b)return;
+$('#wBody').addEventListener('click',ev=>{if(ev.target.id==='wBk'){$('#bkFile').click();return}const a=WZ.a,st=visSteps()[WZ.i],b=ev.target.closest('button');if(!b)return;
   if(b.dataset.v!==undefined&&st.type==='one'){a[st.id]=b.dataset.v;renderW();setTimeout(()=>wNext(),180);return}
   if(b.dataset.m!==undefined){let v=a[st.id]||[];const m=b.dataset.m;if(m==='nessuna')v=v.includes(m)?[]:[m];else{v=v.filter(x=>x!=='nessuna');v=v.includes(m)?v.filter(x=>x!==m):[...v,m]}a[st.id]=v;renderW();return}
   if(b.dataset.c!==undefined){const c=b.dataset.c;$('#wAp').innerHTML='';
@@ -1118,13 +1125,13 @@ async function init(){let ok=false;
     const[db,u]=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),t]);
     if(db&&u){const id=await u.id();if(id){DB=db;UID=id;MODE='db';await S.get('accounts');ok=true}}}}catch(e){ok=false}
   if(!ok){MODE='local';DB=null;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
-  $('#aMode').textContent=MODE==='db'?'I dati restano nel tuo spazio privato su Claude.':'I dati resteranno solo in questo browser.';
-  $('#aGo').disabled=false;setTab(reg);
-  try{const w=sessionStorage.getItem('piva:who');if(w)$('#aPhone').value=w}catch(e){}
-  try{const ses=LS.get('session')||(MODE==='db'?await S.get('session'):null);
-    if(ses&&ses.id){$('#aGo').disabled=true;$('#aGo').textContent='Accesso in corso…';const acc=(await S.get('accounts'))||{list:{}};
-      if(acc.list[ses.id]){const d=await S.get('acc-'+ses.id);if(d){open(ses.id,d);return}}}}catch(e){}
-  finally{$('#aGo').disabled=false;setTab(reg)}}
+  let id=PID,data=null;
+  try{const ses=LS.get('session')||(MODE==='db'?await S.get('session'):null),acc=await S.get('accounts');const ids=acc&&acc.list?Object.keys(acc.list):[];
+    if(ses&&ses.id&&(ses.id===PID||ids.includes(ses.id)))id=ses.id;else if(ids.length)id=ids[0];data=await S.get('acc-'+id);
+    if(!data&&id!==PID){id=PID;data=await S.get('acc-'+PID)}}catch(e){}
+  if(!data){data=defData();try{await S.set('acc-'+id,data)}catch(e){}}
+  data.s={...defData().s,...data.s};data.e=data.e||[];
+  if(data.s.pinH){pendingOpen={id,data};showLock()}else open(id,data)}
 init();
 /* ---- app installabile: offline e aggiornamenti ---- */
 if('serviceWorker' in navigator&&!window.claude&&!window.AndroidBridge&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{

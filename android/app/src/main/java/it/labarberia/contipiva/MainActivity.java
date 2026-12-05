@@ -3,6 +3,11 @@ package it.labarberia.contipiva;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.Build;
+import android.os.CancellationSignal;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
@@ -20,6 +25,7 @@ import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.concurrent.Executor;
 
 /**
  * Conti Partita IVA: l'app web gira dentro una WebView e i suoi file sono nell'APK.
@@ -113,6 +119,59 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Impronta (o altro sblocco biometrico) con il prompt di sistema, da Android 9 in su. */
+    @SuppressWarnings("deprecation")
+    @android.annotation.SuppressLint("NewApi")
+    private boolean biometriaDisponibile() {
+        if (Build.VERSION.SDK_INT < 28) return false;
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                BiometricManager m = getSystemService(BiometricManager.class);
+                return m != null && m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS;
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                BiometricManager m = getSystemService(BiometricManager.class);
+                return m != null && m.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
+            }
+            return getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @android.annotation.SuppressLint("NewApi")
+    private void chiediImpronta() {
+        if (Build.VERSION.SDK_INT < 28) {
+            esitoImpronta(false);
+            return;
+        }
+        try {
+            Executor ex = getMainExecutor();
+            BiometricPrompt p = new BiometricPrompt.Builder(this)
+                    .setTitle("Sblocca Conti P.IVA")
+                    .setSubtitle("Appoggia il dito sul sensore")
+                    .setNegativeButton("Usa il codice", ex, (d, w) -> esitoImpronta(false))
+                    .build();
+            p.authenticate(new CancellationSignal(), ex, new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
+                    esitoImpronta(true);
+                }
+
+                @Override
+                public void onAuthenticationError(int codice, CharSequence testo) {
+                    esitoImpronta(false);
+                }
+            });
+        } catch (Exception e) {
+            esitoImpronta(false);
+        }
+    }
+
+    private void esitoImpronta(boolean ok) {
+        web.evaluateJavascript("window.onBio&&window.onBio(" + ok + ")", null);
+    }
+
     private void apri(Uri u) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
@@ -168,6 +227,16 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public boolean canBiometric() {
+            return biometriaDisponibile();
+        }
+
+        @JavascriptInterface
+        public void biometric() {
+            runOnUiThread(MainActivity.this::chiediImpronta);
         }
 
         /** Apre un indirizzo https fuori dall'app, per esempio il download di un aggiornamento. */

@@ -18,11 +18,15 @@ A ogni modifica di questo repository, GitHub costruisce da solo un nuovo APK (sc
 
 L'app controlla da sola se c'è una versione nuova e mostra **"È disponibile la versione N" → Scarica**. Installa il nuovo APK sopra quello vecchio: i dati restano. Puoi controllare anche a mano da **Impostazioni → Controlla aggiornamenti**.
 
+## Codice di sblocco e impronta
+
+L'app si apre direttamente, senza account. Se vuoi, in **Impostazioni → Sicurezza e dati** puoi impostare un codice di 4-8 cifre e, sui telefoni con Android 9 o successivo, attivare lo sblocco con l'impronta. Il codice viene chiesto all'apertura e quando torni nell'app dopo più di un minuto. Se lo dimentichi non si può recuperare: l'unica strada è cancellare i dati e ricaricare un backup.
+
 ## I dati
 
 Fatture, spese, clienti e foto restano solo sul telefono, dentro l'app. Usa ogni tanto **Impostazioni → Scarica backup**: crea un file con tutti i dati, foto degli scontrini comprese. Salvalo su Drive o mandalo per email.
 
-Se disinstalli l'app i dati si cancellano. Per ritrovarli: reinstalla l'APK, scegli **Crea account** e nel campo **Hai un backup? Caricalo qui** scegli il file. Puoi anche caricarlo in un secondo momento da **Impostazioni → Carica backup**.
+Se disinstalli l'app i dati si cancellano. Per ritrovarli: reinstalla l'APK e nella prima schermata premi **Hai un backup? Caricalo e salta l'intervista**. Puoi anche caricarlo in un secondo momento da **Impostazioni → Carica backup**.
 
 ## Firma dell'APK
 
