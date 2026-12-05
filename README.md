@@ -20,7 +20,9 @@ L'app controlla da sola se c'è una versione nuova e mostra **"È disponibile la
 
 ## I dati
 
-Fatture, spese, clienti e foto restano solo sul telefono, dentro l'app. Usa ogni tanto **Impostazioni → Scarica backup** e salva il file su Drive o mandalo per email. Se disinstalli l'app i dati si cancellano: reinstallandola puoi importare il backup.
+Fatture, spese, clienti e foto restano solo sul telefono, dentro l'app. Usa ogni tanto **Impostazioni → Scarica backup**: crea un file con tutti i dati, foto degli scontrini comprese. Salvalo su Drive o mandalo per email.
+
+Se disinstalli l'app i dati si cancellano. Per ritrovarli: reinstalla l'APK, scegli **Crea account** e nel campo **Hai un backup? Caricalo qui** scegli il file. Puoi anche caricarlo in un secondo momento da **Impostazioni → Carica backup**.
 
 ## Firma dell'APK
 

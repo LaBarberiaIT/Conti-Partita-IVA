@@ -55,6 +55,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
       <div class="f"><label for="aPhone">Numero di telefono</label><input id="aPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="es. 333 123 4567"></div>
       <div class="f"><label for="aPw">Password</label><input id="aPw" type="password" autocomplete="current-password"></div>
       <div class="f" id="aPw2W" hidden><label for="aPw2">Ripeti password</label><input id="aPw2" type="password" autocomplete="new-password"></div>
+      <div class="f" id="aBkW" hidden><label for="aBk">Hai un backup? Caricalo qui (facoltativo)</label><input id="aBk" type="file"><div class="hint">Dopo aver reinstallato l'app: scegli il file "Backup conti partita IVA…" e ritrovi tutto, foto comprese.</div></div>
       <label class="chk" style="border:0;padding:4px 0 12px"><input type="checkbox" id="aStay" checked><span>Resta collegato</span></label>
       <p id="aErr" class="warn small" role="alert"></p>
       <button class="pri" id="aGo" type="submit" style="width:100%" disabled>Collegamento…</button>
@@ -357,9 +358,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px"><button id="sample">Carica dati di esempio</button><button id="unsample">Elimina dati di esempio</button><button id="xlsBtn2">Esporta Excel</button><button id="logout2">Esci</button></div>
     <p id="appVer" hidden style="margin:0 0 20px"><span id="appVerT" class="small mut"></span> <button class="lnk" id="appVerB" type="button" style="min-height:0;padding:0 4px">Controlla aggiornamenti</button></p>
     <h3>Backup dei dati</h3>
-    <p class="hint">Copia il testo per conservarlo, oppure incollane uno e importalo per sostituire i dati di questo account.</p>
+    <p class="hint">"Scarica backup" crea un file con tutti i dati, foto degli scontrini comprese: salvalo su Drive o mandalo per email. Per ripristinarlo usa "Carica backup", oppure caricalo quando crei l'account dopo aver reinstallato l'app.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><button class="pri" id="bkDl2">Scarica backup</button><button id="bkUp">Carica backup</button><input id="bkFile" type="file" hidden></div>
+    <details><summary class="small">Backup come testo</summary><p class="hint">Copia il testo per conservarlo, oppure incollane uno e importalo. Il testo non contiene le foto.</p>
     <textarea id="bk" aria-label="Backup dei dati"></textarea>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 28px"><button class="pri" id="bkDl">Scarica backup</button><button id="bkCopy">Copia backup</button><button id="bkImp">Importa</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 28px"><button id="bkCopy">Copia backup</button><button id="bkImp">Importa</button></div></details>
     <h3>Elimina account</h3>
     <p class="hint">Cancella account, fatture e impostazioni. Non si può annullare.</p>
     <button class="dang" id="delAcc">Elimina account</button>
@@ -516,7 +519,7 @@ const defData=()=>({v:1,s:{nome:'',inizio:today(),ateco:'',ateco25:'',atecoDesc:
 
 /* ---- accesso ---- */
 let reg=false;
-function setTab(r){reg=r;$('#tLogin').setAttribute('aria-pressed',!r);$('#tReg').setAttribute('aria-pressed',r);$('#aPw2W').hidden=!r;$('#aPw').autocomplete=r?'new-password':'current-password';$('#aErr').textContent='';if(!$('#aGo').disabled)$('#aGo').textContent=r?'Crea account':'Accedi'}
+function setTab(r){reg=r;$('#tLogin').setAttribute('aria-pressed',!r);$('#tReg').setAttribute('aria-pressed',r);$('#aPw2W').hidden=!r;$('#aBkW').hidden=!r;$('#aPw').autocomplete=r?'new-password':'current-password';$('#aErr').textContent='';if(!$('#aGo').disabled)$('#aGo').textContent=r?'Crea account':'Accedi'}
 $('#tLogin').onclick=()=>setTab(false);$('#tReg').onclick=()=>setTab(true);
 $('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const er=$('#aErr');er.textContent='';
   const ph=$('#aPhone').value.replace(/\D/g,''),pw=$('#aPw').value;
@@ -527,7 +530,9 @@ $('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const er
     if(reg){if($('#aPw2').value!==pw){er.textContent='Le due password non coincidono.';return}
       if(acc.list[ph]){er.textContent='Esiste già un account con questo numero: accedi.';return}
       const salt=rnd();acc.list[ph]={salt,h:await pbk(pw,salt),c:today()};await S.set('accounts',acc);
-      const data=defData();await S.set('acc-'+ph,data);await keep(ph);open(ph,data)}
+      let data=defData(),rest=false;const bf=$('#aBk').files[0];
+      if(bf){try{const parsed=parseBackup(await bf.text());data=await applyBackup(parsed);rest=true}catch(e){er.textContent='Il file scelto non è un backup valido: togli il file o scegline un altro.';delete acc.list[ph];await S.set('accounts',acc);return}}
+      await S.set('acc-'+ph,data);await keep(ph);$('#aBk').value='';open(ph,data);if(rest)toast('Backup ripristinato: hai ritrovato tutti i tuoi dati.')}
     else{const a=acc.list[ph];if(!a||await pbk(pw,a.salt)!==a.h){er.textContent='Numero o password non corretti.';return}
       const data=(await S.get('acc-'+ph))||defData();await keep(ph);open(ph,data)}
   }catch(e){er.textContent='Qualcosa non ha funzionato: '+(e&&e.message||'riprova.')}
@@ -768,11 +773,20 @@ $('#sAt').addEventListener('input',()=>{cur.data.s.atecoDesc=((COMMON.find(x=>x[
 $('#set').addEventListener('input',ev=>{if(ev.target.id==='aQ')return;const s=cur.data.s;for(const[id,k]of Object.entries(F))s[k]=$('#'+id).value;s.rivalsa=$('#sRiv').value==='1';s.esonero=$('#sEs').value==='1';s.startup=$('#sSt').value==='1';if(!s.inizio)s.inizio=today();setHints();fPrev();save()});
 $('#set').addEventListener('submit',e=>e.preventDefault());
 function renderAcc(){$('#accTxt').innerHTML=`Account <strong>${esc($('#who').textContent)}</strong>. `+(MODE==='db'?'I dati sono salvati nel tuo spazio privato su Claude: li vedi solo tu, anche da altri dispositivi.':'I dati sono salvati solo in questo browser.');$('#bk').value=JSON.stringify(cur.data)}
-$('#bkDl').onclick=async()=>{const ok=await saveFile('Backup conti partita IVA '+today()+'.json',JSON.stringify(cur.data));toast(ok?'Backup scaricato: tienilo su Drive o mandalo per email.':'Download annullato.')};
+async function buildBackup(){const o=JSON.parse(JSON.stringify(cur.data));o.img={};for(const e of cur.data.e)if(e.img&&!o.img[e.img]){try{const d=await S.get('img-'+e.img);if(d&&typeof d.d==='string')o.img[e.img]=d.d}catch(x){}}o.creato=today();return o}
+function parseBackup(txt){const d=JSON.parse(txt);if(!d||typeof d!=='object'||!d.s||!Array.isArray(d.e))throw new Error('bk');return d}
+async function applyBackup(d){const img=d.img&&typeof d.img==='object'?d.img:{};let n=0;
+  for(const[k,v]of Object.entries(img))if(/^[a-f0-9]{8,64}$/.test(k)&&typeof v==='string'&&v.startsWith('data:image/jpeg;base64,')){try{await S.set('img-'+k,{d:v});n++}catch(x){}}
+  return{v:1,s:{...defData().s,...d.s},e:d.e.filter(x=>x&&(x.t==='f'||x.t==='u')).map(x=>({...x,id:String(x.id||rnd())})),c:Array.isArray(d.c)?d.c:[],pig:Array.isArray(d.pig)?d.pig:[]}}
+$('#bkDl2').onclick=async()=>{const b=$('#bkDl2');b.disabled=true;try{const o=await buildBackup(),ok=await saveFile('Backup conti partita IVA '+today()+'.json',JSON.stringify(o));toast(ok?'Backup pronto: salvalo su Drive o mandalo per email.':'Download annullato.')}finally{b.disabled=false}};
+$('#bkUp').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=async()=>{const f=$('#bkFile').files[0];$('#bkFile').value='';if(!f)return;let d;try{d=parseBackup(await f.text())}catch(e){toast('Questo file non è un backup dell\u2019app.');return}
+  const n=d.e.length;if(!await modal('Caricare il backup?','Il file contiene '+n+' movimenti'+(d.creato?' ed è del '+fmtD(d.creato):'')+'. Sostituisce i dati di questo account.','','Carica'))return;
+  cur.data=await applyBackup(d);save();fillSettings();render();toast('Backup caricato: dati ripristinati.')};
 $('#bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(cur.data));toast('Backup copiato.')}catch(e){$('#bk').select();toast('Seleziona il testo e copialo a mano.')}};
 $('#bkImp').onclick=async()=>{let d;try{d=JSON.parse($('#bk').value);if(!d||typeof d!=='object'||!d.s||!Array.isArray(d.e))throw 0}catch(e){toast('Il testo non è un backup valido.');return}
   if(!await modal('Importare il backup?','Sostituisce impostazioni e movimenti di questo account.','','Importa'))return;
-  d.e=d.e.filter(x=>x&&(x.t==='f'||x.t==='u')).map(x=>({...x,id:String(x.id||rnd())}));cur.data={v:1,s:{...defData().s,...d.s},e:d.e,c:Array.isArray(d.c)?d.c:[],pig:Array.isArray(d.pig)?d.pig:[]};save();fillSettings();render();toast('Backup importato.')};
+  cur.data=await applyBackup(d);save();fillSettings();render();toast('Backup importato.')};
 $('#sample').onclick=async()=>{if(cur.data.e.length&&!await modal('Aggiungere dati di esempio?','Aggiungo alcune fatture e una spesa di esempio ai tuoi movimenti. Potrai eliminarle una per una.','','Aggiungi'))return;
   const y=selY,cm=y===new Date().getFullYear()?new Date().getMonth()+1:12,s=cur.data.s;if(!s.ateco){s.ateco='62.10.00'}if(!s.inizio||s.inizio>y+'-01-05')s.inizio=y+'-01-01';
   const am=[1800,2400,1500,3200,2100,2750,1900,2600,3000,2200,2500,2800];
