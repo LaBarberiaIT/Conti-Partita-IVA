@@ -159,7 +159,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
         <div class="f"><label for="fN">Numero fattura</label><input id="fN" placeholder="es. 1/2026"></div>
         <div class="f"><label for="fC">Cliente</label><input id="fC" list="fCl"><datalist id="fCl"></datalist></div>
         <div class="f"><label for="fDe">Data emissione</label><input id="fDe" type="date"></div>
-        <div class="f"><label for="fDi">Data incasso</label><input id="fDi" type="date"><div class="hint">Vuota se non ti hanno ancora pagato. Nel forfettario conta la data dell'incasso.</div></div>
+        <div class="f"><label class="chk" style="border:0;padding:0;margin-top:26px"><input type="checkbox" id="fPend"><span><strong>Da incassare</strong><br><span class="small mut">Spunta se non ti hanno ancora pagato. Altrimenti risulta incassata nel giorno di emissione.</span></span></label><input id="fDi" type="hidden"></div>
         <div class="f"><label for="fI">Compenso (€)</label><input id="fI" type="number" inputmode="decimal" min="0" step="0.01"></div>
         <div class="f"><label for="fBc">Marca da bollo 2 €</label><select id="fBc"><option value="1">Addebitata al cliente</option><option value="0">A mio carico</option></select><div class="hint">Si applica sopra 77,47 €.</div></div>
       </div>
@@ -332,6 +332,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <div class="grid2" data-c="cp"><div class="f"><label for="sCpA">Aliquota cassa (%)</label><input id="sCpA" type="number" step="0.01" min="0"></div><div class="f"><label for="sCpM">Contributo minimo annuo (€)</label><input id="sCpM" type="number" step="1" min="0"></div></div>
     <div class="f"><label for="sSt">Aliquota imposta sostitutiva</label><select id="sSt"><option value="1">5% per i primi 5 anni (nuova attività)</option><option value="0">15%</option></select><div class="hint">Il 5% richiede che tu non abbia avuto attività d'impresa o professionali nei 3 anni prima e che non sia la prosecuzione di un lavoro dipendente.</div></div>
     <div class="f"><label for="sDip">Reddito da lavoro dipendente o pensione dell'anno prima (€)</label><input id="sDip" type="number" min="0" step="100"><div class="hint">Oltre 35.000 € non puoi usare il forfettario, salvo rapporto cessato.</div></div>
+    <h3 style="margin-top:24px">Anni prima di usare l’app</h3>
+    <p class="hint">Per una partita IVA già avviata: inserisci i totali degli anni che non hai registrato qui. Servono per saldo, acconti e soglia degli 85.000 €. Lascia vuoto quello che non sai: l’app lo stima.</p>
+    <div id="histBox"></div>
     <h3 style="margin-top:24px">Regime e fatture</h3>
     <div class="f"><label for="sReg">Regime fiscale</label><select id="sReg"><option value="forf">Forfettario: fatture senza IVA</option><option value="ord">Ordinario: fatture con IVA al 22%</option></select><div class="hint">Tasse, contributi e scadenze l'app li calcola solo per il forfettario. Con l'ordinario cambia il modello di fattura, ma quei calcoli non valgono.</div></div>
     <div class="f" data-c="cp"><label for="sCpI">Contributo integrativo in fattura (%)</label><input id="sCpI" type="number" step="0.5" min="0" placeholder="es. 4"></div>
@@ -463,7 +466,8 @@ function makeCalc(d){
       return{tot:fisso+ecc,fisso,ecc,txt:'fissi su '+eur0(mn)+' di minimale + '+String(al).replace('.',',')+'% sull’eccedenza'+(f<1?', ridotti del '+parseFloat(s.rid)+'%':'')}}
     if(s.cassa==='cp'){const v=Math.max(R*(+s.cpAl||0)/100,(+s.cpMin||0)*m/12);return{tot:v,fisso:0,ecc:v,txt:(s.cpAl||0)+'% con minimo '+eur0(s.cpMin||0)}}
     return{tot:0,fisso:0,ecc:0,txt:'non calcolati'}}
-  function ric(y){let t=0;for(const e of d.e)if(e.t==='f'&&e.di&&yOf(e.di)===y)t+=ricF(e);return t}
+  const HS=y=>(s.hist||{})[y]||{},num=v=>v!==undefined&&v!==null&&v!==''&&isFinite(+v);
+  function ric(y){let t=num(HS(y).ric)?+HS(y).ric:0;for(const e of d.e)if(e.t==='f'&&e.di&&yOf(e.di)===y)t+=ricF(e);return t}
   function bolliQ(y){const q=[0,0,0,0];for(const e of d.e)if(e.t==='f'&&e.de&&yOf(e.de)===y&&+e.bollo)q[Math.floor((mOf(e.de)-1)/3)]+=+e.bollo;return q}
   function Y(y,extra=0){
     if(y<sy)return null;if(!extra&&memo[y])return memo[y];
@@ -493,9 +497,11 @@ function makeCalc(d){
     // contributi versati nell'anno (deducibili)
     let D=0,reg=0;for(const p of plan)if(p.k==='inps'){const v=paid(p.key);D+=v??p.amt;if(v!==null)reg++}
     for(const e of d.e)if(e.t==='u'&&e.ut==='inps'&&!e.pk&&yOf(e.d)===y){D+=+e.amt||0;reg++}
-    const al=s.startup&&y<sy+5?5:15,imp=Math.max(0,R-D),I=imp*al/100;
+    const H=HS(y),al=s.startup&&y<sy+5?5:15,imp=Math.max(0,R-D);let I=imp*al/100,Cx=C;
+    if(num(H.I))I=+H.I;if(num(H.accI))aI={g:+H.accI*.4,n:+H.accI*.6};
+    if(num(H.C))Cx=(s.cassa==='art'||s.cassa==='com')?{...C,ecc:+H.C,tot:C.fisso+ +H.C}:{...C,tot:+H.C,ecc:+H.C};if(num(H.accC))aC={g:+H.accC/2,n:+H.accC/2};
     let sp=0,bol=0;for(const e of d.e){if(e.t==='u'&&e.ut==='spesa'&&yOf(e.d)===y)sp+=+e.amt||0;if(e.t==='f'&&e.de&&yOf(e.de)===y)bol+=+e.bollo||0}
-    const o={y,R0,R,k,C,D,reg,al,imp,I,aI,aC,plan,sp,bol,months:months(y),sy};if(!extra)memo[y]=o;return o}
+    const o={y,R0,R,k,C:Cx,D,reg,al,imp,I,aI,aC,plan,sp,bol,months:months(y),sy,hist:num(H.ric)||num(H.I)};if(!extra)memo[y]=o;return o}
   return{Y,paid,sy,g}}
 
 /* ---- archivio ---- */
@@ -520,6 +526,14 @@ async function pbk(pw,salt){const en=new TextEncoder(),key=await crypto.subtle.i
 const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const defData=()=>({v:1,s:{nome:'',inizio:today(),ateco:'',ateco25:'',atecoDesc:'',gruppo:'',cassa:'gs',gsAl:'piena',rid:'0',cpAl:'',cpMin:'',rivalsa:false,startup:true,dip:'',esonero:false,avv:'7',bcDef:true,excl:[],done:{},onb:false},e:[]});
 
+/* ---- anni precedenti ---- */
+const HF=[['ric','Incassato nell\u2019anno'],['I','Imposta sostitutiva dovuta'],['accI','Acconti d\u2019imposta versati'],['C','Contributi dovuti (art./comm.: oltre il minimo)'],['accC','Acconti contributi versati']];
+function renderHist(){const s=cur.data.s,cy=new Date().getFullYear(),sy=yOf(s.inizio)||cy,H=s.hist||{},ys=[];for(let y=cy-1;y>=Math.max(sy,cy-6);y--)ys.push(y);
+  $('#histBox').innerHTML=ys.length?ys.map(y=>`<details class="note"${H[y]?' open':''}><summary><strong>${y}</strong>${H[y]&&H[y].ric!==undefined?' · incassato '+eur0(H[y].ric):''}</summary><div class="grid2" style="margin-top:10px">${HF.map(([k,l])=>`<div class="f"><label for="h-${y}-${k}">${l} (\u20ac)</label><input id="h-${y}-${k}" data-hy="${y}" data-hk="${k}" type="number" inputmode="decimal" step="0.01" value="${H[y]&&H[y][k]!==undefined?esc(H[y][k]):''}"></div>`).join('')}</div></details>`).join('')
+    :'<p class="small mut" style="margin:0">Imposta una data di apertura negli anni passati per inserire i loro dati.</p>'}
+$('#histBox').addEventListener('input',ev=>{const t=ev.target;if(!t.dataset.hy)return;ev.stopPropagation();const s=cur.data.s,y=t.dataset.hy,k=t.dataset.hk;s.hist={...(s.hist||{})};const H={...(s.hist[y]||{})};
+  if(t.value===''||!isFinite(+t.value))delete H[k];else H[k]=r2(t.value);if(Object.keys(H).length)s.hist[y]=H;else delete s.hist[y];save()});
+$('#sIni').addEventListener('change',()=>renderHist());
 /* ---- profilo unico e sblocco ---- */
 const PID='locale';let locked=false,hiddenAt=0,pendingOpen=null;
 function open(id,data){data.s={...defData().s,...data.s};data.e=data.e||[];cur={id,data};LS.set('session',{id});
@@ -631,15 +645,16 @@ $('#fS').addEventListener('submit',async ev=>{ev.preventDefault();const amt=r2($
     catch(er){toast('Non sono riuscito a salvare la foto: la spesa la salvo senza.')}finally{$('#xSave').disabled=false}}
   if(editS){const i=L.findIndex(x=>x.id===editS);L[i]={...L[i],...e}}else L.push({id:rnd(),...e});save();resetS();toast(e.img?'Spesa e scontrino salvati.':'Spesa salvata.');render()});
 function fCalc(){const s=cur.data.s,imp=r2($('#fI').value),riv=s.cassa==='gs'&&s.rivalsa?r2(imp*.04):0,bollo=imp+riv>77.47?2:0,bc=$('#fBc').value==='1';return{imp,riv,bollo,bc,tot:imp+riv+(bc?bollo:0)}}
-function fPrev(){if(!cur)return;const f=fCalc(),ini=cur.data.s.inizio,de=$('#fDe').value,di=$('#fDi').value,pre=ini&&((de&&de<ini)||(di&&di<ini));$('#fTot').innerHTML=(pre?`<span class="warn"><strong>La data è prima dell\u2019apertura della partita IVA (${fmtD(ini)})</strong>: questa fattura non entrerà nei calcoli. Controlla la data o la data di apertura in Impostazioni.</span><br>`:'')+`Totale fattura <strong>${eur(f.tot)}</strong>`+(f.riv?` · rivalsa INPS ${eur(f.riv)}`:'')+(f.bollo?` · bollo 2 €${f.bc?' addebitato':' a tuo carico'}`:'')+'<br><span class="small mut">Senza IVA: operazione in regime forfettario.</span>'}
-['#fI','#fBc','#fDe','#fDi'].forEach(i=>$(i).addEventListener('input',fPrev));
-function resetF(){editF=null;$('#fF').reset();$('#fDe').value=today();if(cur){$('#fN').value=nextNum(yOf(today()));$('#fCl').innerHTML=CL().map(c=>`<option value="${esc(c.nome)}">`).join('')}if(cur)$('#fBc').value=cur.data.s.bcDef===false?'0':'1';$('#fCancel').hidden=true;$('#fSave').textContent='Salva fattura';fPrev()}
+function fPrev(){if(!cur)return;const f=fCalc(),ini=cur.data.s.inizio,de=$('#fDe').value,di=$('#fPend').checked?'':($('#fDi').value||de),pre=ini&&((de&&de<ini)||(di&&di<ini));$('#fTot').innerHTML=(pre?`<span class="warn"><strong>La data è prima dell\u2019apertura della partita IVA (${fmtD(ini)})</strong>: questa fattura non entrerà nei calcoli. Controlla la data o la data di apertura in Impostazioni.</span><br>`:'')+`Totale fattura <strong>${eur(f.tot)}</strong>`+(f.riv?` · rivalsa INPS ${eur(f.riv)}`:'')+(f.bollo?` · bollo 2 €${f.bc?' addebitato':' a tuo carico'}`:'')+'<br><span class="small mut">Senza IVA: operazione in regime forfettario.</span>'}
+['#fI','#fBc','#fDe','#fPend'].forEach(i=>$(i).addEventListener('input',fPrev));
+$('#fDe').addEventListener('change',()=>{if(!editF)$('#fDi').value=''});
+function resetF(){editF=null;$('#fF').reset();$('#fDi').value='';$('#fPend').checked=false;$('#fDe').value=today();if(cur){$('#fN').value=nextNum(yOf(today()));$('#fCl').innerHTML=CL().map(c=>`<option value="${esc(c.nome)}">`).join('')}if(cur)$('#fBc').value=cur.data.s.bcDef===false?'0':'1';$('#fCancel').hidden=true;$('#fSave').textContent='Salva fattura';fPrev()}
 function resetU(){editU=null;$('#fU').reset();$('#uD').value=today();$('#uCancel').hidden=true;$('#uSave').textContent='Salva uscita'}
 $('#fCancel').onclick=resetF;$('#uCancel').onclick=resetU;
 $('#fF').addEventListener('submit',ev=>{ev.preventDefault();const f=fCalc();
   if(!f.imp||!$('#fDe').value){toast('Servono data di emissione e compenso.');return}
-  if($('#fDi').value&&$('#fDi').value<$('#fDe').value){toast('L’incasso non può precedere l’emissione.');return}
-  const cl=CL().find(c=>c.nome===$('#fC').value.trim());const e={t:'f',n:$('#fN').value.trim(),cli:$('#fC').value.trim(),cid:cl?cl.id:undefined,de:$('#fDe').value,di:$('#fDi').value,imp:f.imp,riv:f.riv,bollo:f.bollo,bc:f.bc};
+  const diV=$('#fPend').checked?'':($('#fDi').value&&$('#fDi').value>=$('#fDe').value?$('#fDi').value:$('#fDe').value);
+  const cl=CL().find(c=>c.nome===$('#fC').value.trim());const e={t:'f',n:$('#fN').value.trim(),cli:$('#fC').value.trim(),cid:cl?cl.id:undefined,de:$('#fDe').value,di:diV,imp:f.imp,riv:f.riv,bollo:f.bollo,bc:f.bc};
   const L=cur.data.e;if(editF){const i=L.findIndex(x=>x.id===editF);L[i]={...L[i],...e}}else L.push({id:rnd(),...e});
   save();resetF();afterInvoice(e);render()});
 $('#fU').addEventListener('submit',ev=>{ev.preventDefault();const amt=r2($('#uA').value);if(!amt||!$('#uD').value){toast('Servono data e importo.');return}
@@ -655,7 +670,7 @@ function renderMov(){$('#movY').textContent=selY;const q=$('#q').value.trim().to
   $('#movTot').innerHTML=(movM!==null?`<strong>Solo ${MESI_L[movM]} ${selY}</strong> · <button class="lnk" id="allM" style="padding:0;min-height:0">mostra tutto l\u2019anno</button><br>`:'')+`Incassato <strong>${eur(ti)}</strong> · Spese <strong>${eur(ts)}</strong> · Tasse pagate <strong>${eur(tt)}</strong>`;
   if(!L.length){$('#list').innerHTML=`<div class="empty"><p style="margin-top:0">Nessun movimento${flt?' di questo tipo':''} nel ${selY}.</p><p class="small mut" style="margin-bottom:0">Aggiungi un'entrata o una spesa dal modulo, oppure prova l'app con i dati di esempio dalle Impostazioni.</p></div>`;return}
   $('#list').innerHTML=L.map(rowH).join('')}
-const rowH=e=>e.t==='f'?`<div class="entry"><div><strong>Fattura ${esc(e.n||'senza numero')}</strong> <span class="mut">${esc(e.cli)}</span><div class="small mut">Emessa ${fmtD(e.de)} · ${e.di?'<span class="chip ok">incassata '+fmtD(e.di)+'</span>':'<span class="chip">da incassare</span>'}</div></div><div class="num r nw" style="font-size:18px">${eur(ricF(e))}</div><div class="acts">${e.di?'':`<button class="lnk" data-a="inc" data-id="${esc(e.id)}">Incassata</button>`}${e.lines?`<button class="lnk" data-a="vedi" data-id="${esc(e.id)}">Vedi fattura</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
+const rowH=e=>e.t==='f'?`<div class="entry"><div><strong>${e.sum?'Incassi precedenti (totale)':'Fattura '+esc(e.n||'senza numero')}</strong> <span class="mut">${esc(e.cli)}</span><div class="small mut">Emessa ${fmtD(e.de)} · ${e.di?'<span class="chip ok">incassata '+fmtD(e.di)+'</span>':'<span class="chip">da incassare</span>'}</div></div><div class="num r nw" style="font-size:18px">${eur(ricF(e))}</div><div class="acts">${e.di?'':`<button class="lnk" data-a="inc" data-id="${esc(e.id)}">Incassata</button>`}${e.lines?`<button class="lnk" data-a="vedi" data-id="${esc(e.id)}">Vedi fattura</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
   :e.ut==='spesa'?`<div class="entry"><div><strong>${esc(e.desc||catN(e.cat))}</strong> <span class="mut">${esc(e.forn)}</span><div class="small mut">${fmtD(e.d)} · <span class="chip">${esc(catN(e.cat))}</span></div></div><div class="num r nw" style="font-size:18px">−${eur(e.amt)}</div><div class="acts">${e.img?`<button class="lnk" data-a="img" data-id="${esc(e.id)}">Scontrino</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
   :`<div class="entry"><div><strong>${esc(UT[e.ut])}</strong> <span class="mut">${esc(e.desc)}</span><div class="small mut">${fmtD(e.d)}</div></div><div class="num r nw" style="font-size:18px">−${eur(e.amt)}</div><div class="acts"><button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`;
 $('#q').oninput=renderMov;
@@ -719,7 +734,7 @@ const listClick=ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;co
   if(b.dataset.a==='ed'&&view==='lst')$('.tabs [data-v=mov]').click();
   if(b.dataset.a==='inc'){markInc(e);return}
   if(b.dataset.a==='del'){L.splice(i,1);save();render();toast('Movimento eliminato.',()=>{L.splice(i,0,e);save();render()})}
-  if(b.dataset.a==='ed'){if(e.t==='f'){setMode('f');editF=e.id;$('#fN').value=e.n||'';$('#fC').value=e.cli||'';$('#fDe').value=e.de||'';$('#fDi').value=e.di||'';$('#fI').value=e.imp;$('#fBc').value=e.bc?'1':'0';$('#fCancel').hidden=false;$('#fSave').textContent='Aggiorna fattura';fPrev()}
+  if(b.dataset.a==='ed'){if(e.t==='f'){setMode('f');editF=e.id;$('#fN').value=e.n||'';$('#fC').value=e.cli||'';$('#fDe').value=e.de||'';$('#fDi').value=e.di||'';$('#fPend').checked=!e.di;$('#fI').value=e.imp;$('#fBc').value=e.bc?'1':'0';$('#fCancel').hidden=false;$('#fSave').textContent='Aggiorna fattura';fPrev()}
     else if(e.ut==='spesa'){setMode('s');editS=e.id;$('#xD').value=e.d;$('#xA').value=e.amt;$('#xC').value=e.cat||'altro';$('#xF').value=e.forn||'';$('#xDesc').value=e.desc||'';$('#xCancel').hidden=false;$('#xSave').textContent='Aggiorna spesa'}
     else{setMode('u');editU=e.id;$('#uT').value=e.ut;$('#uD').value=e.d;$('#uA').value=e.amt;$('#uDesc').value=e.desc||'';$('#uCancel').hidden=false;$('#uSave').textContent='Aggiorna uscita'}window.scrollTo({top:0,behavior:'smooth'})}};
 $('#list').onclick=listClick;$('#lst').onclick=listClick;
@@ -772,7 +787,7 @@ $('#aL').onclick=ev=>{const b=ev.target.closest('button[data-c]');if(!b)return;c
 $('#aPick').onclick=ev=>{const b=ev.target.closest('button[data-p]');if(!b||!AT)return;const m=AT.B.find(z=>z.c===b.dataset.p);pick07(m.c,m.t);$('#aPick').innerHTML='';toast('Codice 2007 '+m.c+' impostato: coefficiente '+coefOf(m.c)+'%.');renderAteco()};
 const F={sReg:'regime',sCpI:'cpInt',myNome:'myNome',myPIVA:'myPIVA',myCF:'myCF',myInd:'myInd',myCap:'myCap',myCitta:'myCitta',myProv:'myProv',myMail:'myMail',myIban:'myIban',sAvv:'avv',sNome:'nome',sIni:'inizio',sAt:'ateco',sAt25:'ateco25',sGr:'gruppo',sCa:'cassa',sGs:'gsAl',sRid:'rid',sCpA:'cpAl',sCpM:'cpMin',sDip:'dip'};
 $('#sGr').innerHTML='<option value="">Automatico dal codice ATECO</option>'+GR.map(g=>`<option value="${g.id}">${g.c}% · ${esc(g.n)} (${g.ex})</option>`).join('');
-function fillSettings(){const s=cur.data.s;for(const[id,k]of Object.entries(F))$('#'+id).value=s[k]??'';$('#sRiv').value=s.rivalsa?'1':'0';$('#sEs').value=s.esonero?'1':'0';$('#sSt').value=s.startup?'1':'0';$('#aQ').value='';setHints();renderAteco();resetF();resetS();resetU()}
+function fillSettings(){const s=cur.data.s;renderHist();for(const[id,k]of Object.entries(F))$('#'+id).value=s[k]??'';$('#sRiv').value=s.rivalsa?'1':'0';$('#sEs').value=s.esonero?'1':'0';$('#sSt').value=s.startup?'1':'0';$('#aQ').value='';setHints();renderAteco();resetF();resetS();resetU()}
 function setHints(){const s=cur.data.s,a=groupFor(s.ateco),g=GR.find(x=>x.id===a);
   $('#sAtH').textContent=(s.ateco25&&s.atecoDesc25?'2025: '+s.atecoDesc25+'. ':'')+(g?(s.atecoDesc?'2007: '+s.atecoDesc+'. ':'')+'Rientra in: '+g.n+', coefficiente '+g.c+'%.'+(s.gruppo&&s.gruppo!==a?' Stai usando un gruppo scelto a mano.':''):'Scegli dall’elenco o scrivi il codice: il coefficiente si imposta da solo.');
   const h=s.gruppo?CASSA_HINT[s.gruppo]:cHint(s.ateco);$('#sCaH').textContent=h&&h!==s.cassa?'Per questo gruppo di solito si usa: '+CN[h]+'. Dipende da cosa fai davvero: chiedi conferma.':'';
@@ -1030,7 +1045,7 @@ function profRows(s){const g=grp(s),sy=yOf(s.inizio)||new Date().getFullYear(),p
     :s.cassa==='cp'?'Cassa professionale'+(s.cpNome?' '+s.cpNome:'')+': '+(s.cpAl||0)+'% con minimo di '+eur0(s.cpMin||0):'nessun contributo calcolato';
   return[['Regime','Forfettario: niente IVA in fattura, imposta sostitutiva al posto dell’IRPEF'],['Imposta',s.startup?'5% dal '+sy+' al '+(sy+4)+', poi 15%':'15%'],
     ['Codice ATECO',(s.ateco25?s.ateco25+' (2025) · ':'')+(s.ateco||'da scegliere')+(s.ateco?' (2007)':'')],['Coefficiente',g?g.c+'%: paghi tasse sul '+g.c+'% di quello che incassi':'da definire con il codice ATECO'],
-    ['Previdenza',cas],['Lavoro dipendente',s.dipT==='full'?'sì, a tempo pieno':s.dipT==='part'?'sì, part-time':'no'],['Promemoria',(s.avv||7)+' giorni prima di ogni scadenza']]}
+    ['Previdenza',cas],['Lavoro dipendente',s.dipT==='full'?'sì, a tempo pieno':s.dipT==='part'?'sì, part-time':'no'],['Promemoria',(s.avv||7)+' giorni prima di ogni scadenza'],...Object.entries(s.hist||{}).map(([y,H])=>['Anno '+y,[H.ric!==undefined?'incassato '+eur0(H.ric):'',H.I!==undefined?'imposta '+eur0(H.I):'',H.C!==undefined?'contributi '+eur0(H.C):''].filter(Boolean).join(', ')||'dati parziali'])]}
 function renderProf(){$('#prof').innerHTML='<div class="pkv">'+profRows(cur.data.s).map(([a,b])=>`<span class="mut">${esc(a)}</span><span>${esc(b)}</span>`).join('')+'</div>'}
 
 /* ---- dichiarazione ---- */
@@ -1049,7 +1064,9 @@ function renderDic(c){const s=cur.data.s,o=c.Y(selY);$('#dicH').textContent='Dic
 
 /* ---- intervista ---- */
 const STEPS=[
- {id:'start',type:'date',q:'Quando hai aperto, o aprirai, la partita IVA?',help:'Da questa data partono i 5 anni al 5%, i mesi di contributi del primo anno e gli acconti.'},
+ {id:'start',type:'date',q:'Quando hai aperto, o aprirai, la partita IVA?',help:'Va bene anche una partita IVA aperta da anni: da questa data partono i 5 anni al 5%, i mesi di contributi del primo anno e gli acconti.'},
+ {id:'hist',type:'form',show:a=>a.start&&yOf(a.start)<new Date().getFullYear(),q:'La tua partita IVA è già avviata: partiamo dai tuoi numeri',help:'Servono per calcolare bene saldo e acconti di quest\u2019anno. Li trovi nella dichiarazione dell\u2019anno scorso (quadro LM e quadro RR) e negli F24 pagati. Se non li sai, lascia vuoto: l\u2019app li stima dagli incassi.',
+  fields:[['histRic','Incassato l\u2019anno scorso (\u20ac)','number'],['histI','Imposta sostitutiva dovuta per l\u2019anno scorso (\u20ac)','number'],['histAccI','Acconti d\u2019imposta versati l\u2019anno scorso (\u20ac)','number'],['histC','Contributi INPS dovuti per l\u2019anno scorso (\u20ac; artigiani e commercianti: solo la parte oltre il minimo)','number'],['histAccC','Acconti contributi versati l\u2019anno scorso (\u20ac)','number'],['curRic','Incassato quest\u2019anno fino a oggi, se non lo registri fattura per fattura (\u20ac)','number']]},
  {id:'ateco',type:'ateco',q:'Qual è il tuo codice ATECO?',help:'È nel certificato di attribuzione della partita IVA. Se non l’hai ancora aperta, cerca il lavoro che farai.'},
  {id:'tipo',type:'one',q:'Che tipo di attività è?',help:a=>{const h=cHint(a.ateco);return h&&h!=='gs'?'Dal codice ATECO sembri: '+(h==='art'?'artigiano':'commerciante')+'.':h==='gs'?'Dal codice ATECO sembri: professionista.':'Se hai dubbi, scegli quello che descrive meglio come lavori.'},
   opts:[['prof','Professionista','Lavoro intellettuale o servizi senza bottega: consulente, programmatore, grafico, insegnante, fotografo…'],['art','Artigiano','Lavoro manuale con iscrizione all’Albo artigiani: barbiere, estetista, idraulico, elettricista, meccanico…'],['com','Commerciante','Vendi prodotti, hai un negozio o un bar, fai e-commerce o l’agente di commercio']]},
@@ -1058,7 +1075,7 @@ const STEPS=[
  {id:'dip',type:'one',q:'Hai anche un lavoro da dipendente?',opts:[['no','No'],['full','Sì, a tempo pieno'],['part','Sì, part-time']]},
  {id:'dipR',type:'form',show:a=>a.dip&&a.dip!=='no',q:'Il tuo lavoro da dipendente',help:'Con più di 35.000 € di reddito da dipendente o pensione nell’anno prima non puoi usare il forfettario, salvo che il rapporto sia finito.',fields:[['dipRed','Reddito da dipendente dell’anno scorso (€)','number']]},
  {id:'pens',type:'one',q:'Sei pensionato?',opts:[['no','No'],['si','Sì, con meno di 65 anni'],['si65','Sì, con 65 anni o più']]},
- {id:'storia',type:'multi',q:'Qualcuna di queste frasi è vera per te?',help:'Servono a capire se hai diritto all’imposta al 5% per i primi 5 anni.',opts:[['pivaPrima','Negli ultimi 3 anni ho avuto una partita IVA o un’attività d’impresa o professionale'],['prosecuz','Farò lo stesso lavoro che facevo da dipendente o collaboratore','Il praticantato obbligatorio per un albo non conta'],['nessuna','Nessuna di queste']]},
+ {id:'storia',type:'multi',q:'Qualcuna di queste frasi è vera per te?',help:'Servono a capire se hai diritto all’imposta al 5% per i primi 5 anni.',opts:[['pivaPrima','Nei 3 anni prima di aprire questa partita IVA ne ho avuta un’altra, o un’attività d’impresa o professionale'],['prosecuz','Farò lo stesso lavoro che facevo da dipendente o collaboratore','Il praticantato obbligatorio per un albo non conta'],['nessuna','Nessuna di queste']]},
  {id:'escl',type:'multi',q:'Ti riconosci in una di queste situazioni?',help:'Sono le cause che escludono dal regime forfettario.',opts:[['soc','Ho quote in una società di persone, un’associazione professionale o un’impresa familiare'],['srl','Controllo una SRL che fa un’attività simile alla mia'],['exdat','Lavorerò soprattutto per il mio datore di lavoro attuale o di uno degli ultimi 2 anni'],['estero','Non sono residente in Italia'],['ric85','L’anno scorso ho incassato più di 85.000 € con una partita IVA'],['nessuna','Nessuna di queste']]},
  {id:'agev',type:'one',show:a=>(a.tipo==='art'||a.tipo==='com')&&a.dip!=='full'&&a.pens!=='si65',q:'Vuoi ridurre i contributi INPS?',help:'Paghi meno subito, ma la pensione cresce meno.',opts:[['0','No, contributi pieni','Circa 4.500 € l’anno di minimo, anche senza incassi'],['35','Riduzione del 35% per forfettari','Va chiesta all’INPS'],['50','Riduzione del 50% per nuovi iscritti','Se ti iscrivi per la prima volta dal 2025, per 36 mesi']]},
  {id:'riv',type:'one',show:a=>a.tipo==='prof'&&a.albo!=='si',q:'Aggiungerai la rivalsa INPS del 4% alle fatture?',help:'È facoltativa: il cliente paga il 4% in più, che per il forfettario conta come ricavo.',opts:[['1','Sì'],['0','No']]},
@@ -1074,7 +1091,8 @@ function derive(a,base){const s={...base};s.inizio=a.start||s.inizio||today();if
   s.esonero=(a.tipo==='art'||a.tipo==='com')&&a.dip==='full';
   s.rid=(a.tipo==='art'||a.tipo==='com')&&!s.esonero?(a.pens==='si65'?'50p':(a.agev||'0')):'0';
   const st=a.storia||[];s.startup=!(st.includes('pivaPrima')||st.includes('prosecuz'));
-  s.excl=(a.escl||[]).filter(k=>k!=='nessuna');s.rivalsa=a.riv==='1'&&s.cassa==='gs';s.bcDef=a.bollo!=='0';s.avv=a.avv||'7';return s}
+  s.excl=(a.escl||[]).filter(k=>k!=='nessuna');
+  {const cy=new Date().getFullYear();if(a.start&&yOf(a.start)<cy){const H={};for(const[k,f]of[['histRic','ric'],['histI','I'],['histAccI','accI'],['histC','C'],['histAccC','accC']])if(a[k]!==undefined&&a[k]!==''&&isFinite(+a[k]))H[f]=r2(a[k]);s.hist={...(s.hist||{})};if(Object.keys(H).length)s.hist[cy-1]=H;else delete s.hist[cy-1]}}s.rivalsa=a.riv==='1'&&s.cassa==='gs';s.bcDef=a.bollo!=='0';s.avv=a.avv||'7';return s}
 const visSteps=()=>STEPS.filter(x=>!x.show||x.show(WZ.a));
 function wizOpen(){const s=cur.data.s;WZ.a={...(s.wiz||{})};if(!WZ.a.start)WZ.a.start=s.inizio;if(WZ.a.ateco===undefined&&s.ateco){WZ.a.ateco=s.ateco;WZ.a.ateco25=s.ateco25;WZ.a.atecoDesc=s.atecoDesc;WZ.a.atecoDesc25=s.atecoDesc25}
   WZ.i=0;$('#wiz').hidden=false;document.body.style.overflow='hidden';renderW()}
@@ -1112,7 +1130,8 @@ function wNext(){const V=visSteps(),st=V[WZ.i],a=WZ.a;
   if(st.type==='multi'&&!(a[st.id]||[]).length){$('#wErr').textContent='Scegli almeno una risposta, anche "Nessuna di queste".';return}
   if(st.type==='date'&&!/^\d{4}-\d\d-\d\d$/.test(a.start||'')){$('#wErr').textContent='Inserisci una data.';return}
   if(st.type==='ateco'&&a.ateco25&&!a.ateco&&$('#wAp').innerHTML){$('#wErr').textContent='Scegli il codice 2007 corrispondente.';return}
-  if(st.type==='sum'){const s=derive(a,cur.data.s);s.wiz={...a};s.onb=true;cur.data.s=s;save();wizClose();fillSettings();
+  if(st.type==='sum'){const s=derive(a,cur.data.s);s.wiz={...a};s.onb=true;cur.data.s=s;
+    {const cy=new Date().getFullYear();cur.data.e=cur.data.e.filter(e=>!(e.sum&&yOf(e.di)===cy));const v=r2(a.curRic);if(a.start&&yOf(a.start)<cy&&v>0)cur.data.e.push({id:rnd(),t:'f',sum:true,n:'Riepilogo',cli:'Incassi da gennaio a oggi',de:today(),di:today(),imp:v,riv:0,bollo:0,bc:false})}save();wizClose();fillSettings();
     $('.tabs [data-v=pro]').click();toast('Profilo impostato. Qui trovi scadenze e cose da fare.');return}
   WZ.i++;renderW();$('#wiz').scrollTop=0}
 $('#wNext').onclick=wNext;$('#wBack').onclick=()=>{WZ.i=Math.max(0,WZ.i-1);renderW()};
