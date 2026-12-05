@@ -87,6 +87,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        Notifiche.creaCanale(this);
         web.addJavascriptInterface(new Ponte(), "AndroidBridge");
 
         if (stato != null) web.restoreState(stato);
@@ -172,6 +173,15 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.onBio&&window.onBio(" + ok + ")", null);
     }
 
+    private boolean permessoChiesto = false;
+
+    private void chiediPermessoNotifiche() {
+        if (Build.VERSION.SDK_INT < 33 || permessoChiesto) return;
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+        permessoChiesto = true;
+        runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9));
+    }
+
     private void apri(Uri u) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
@@ -227,6 +237,19 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        /** Riceve dalla pagina l'elenco delle notifiche da programmare (JSON). */
+        @JavascriptInterface
+        public void scheduleNotifications(String json) {
+            chiediPermessoNotifiche();
+            Notifiche.salvaEProgramma(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public boolean notificationsAllowed() {
+            if (Build.VERSION.SDK_INT < 33) return true;
+            return checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
         }
 
         @JavascriptInterface

@@ -1,6 +1,6 @@
 # Conti Partita IVA
 
-App Android per tenere i conti di una partita IVA in regime forfettario: fatture con numero progressivo e PDF, spese con foto degli scontrini, rubrica clienti, imposta sostitutiva e contributi INPS calcolati per codice ATECO e cassa, scadenze degli F24 con promemoria, salvadanaio delle tasse, riepilogo per la dichiarazione ed export Excel.
+App Android per tenere i conti di una partita IVA in regime forfettario: fatture con numero progressivo, PDF e file XML della fattura elettronica, preventivi, spese con foto degli scontrini, rubrica clienti, imposta sostitutiva e contributi INPS calcolati per codice ATECO e cassa, scadenze degli F24 con promemoria, salvadanaio delle tasse, riepilogo per la dichiarazione ed export Excel.
 
 > Le cifre sono stime basate sulle regole 2026 del forfettario e sulle circolari INPS 8/2026 e 14/2026. Non sostituiscono un commercialista.
 
@@ -17,6 +17,14 @@ Aprilo dal telefono, scarica il file e installalo. La prima volta Android chiede
 A ogni modifica di questo repository, GitHub costruisce da solo un nuovo APK (scheda **Actions**, flusso **Crea l'APK**) e lo pubblica nelle **Releases** con un numero di versione più alto.
 
 L'app controlla da sola se c'è una versione nuova e mostra **"È disponibile la versione N" → Scarica**. Installa il nuovo APK sopra quello vecchio: i dati restano. Puoi controllare anche a mano da **Impostazioni → Controlla aggiornamenti**.
+
+## Fattura elettronica
+
+Da ogni fattura creata nell'app, **Fattura elettronica (XML)** produce il file nel formato FatturaPA (FPR12), già compilato in base al regime (forfettario RF19 o ordinario), alla cassa (rivalsa INPS 4%, contributo integrativo) e al bollo. Per inviarlo: sito dell'Agenzia delle Entrate → **Fatture e Corrispettivi** → Fatturazione elettronica → Trasmissione → carica il file.
+
+## Notifiche
+
+L'app programma notifiche sul telefono per gli F24, la dichiarazione e il backup, con l'anticipo scelto in Impostazioni. Al primo uso Android chiede il permesso di mostrare notifiche.
 
 ## Codice di sblocco e impronta
 

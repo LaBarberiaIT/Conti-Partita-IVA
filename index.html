@@ -151,7 +151,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 </style>
 <main id="v-mov" class="view band" hidden><div class="wrap cols">
   <div>
-    <button class="pri" id="mkFat" type="button" style="width:100%;margin-bottom:8px">Crea una fattura</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="pri" id="mkFat" type="button" style="flex:1">Crea una fattura</button><button id="mkQ" type="button" style="flex:1">Crea un preventivo</button></div>
+    <p style="margin:0 0 6px"><button type="button" class="lnk" id="goQ" style="padding:0;min-height:0">Vedi i preventivi ›</button></p>
     <p class="hint" style="margin:0 0 14px">Oppure registra qui sotto una fattura già fatta altrove, una spesa o un pagamento.</p>
     <div class="seg" role="group"><button id="mF" aria-pressed="true">Entrata</button><button id="mS" aria-pressed="false">Spesa</button><button id="mU" aria-pressed="false">Tasse e contributi</button></div>
     <form id="fF" novalidate>
@@ -237,9 +238,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <button class="pri" id="ftSave" type="button">Salva e vedi la fattura</button>
   </div>
   <div id="fatPv" hidden>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px"><button class="pri" id="pvPdf">Scarica PDF</button><button id="pvInc">Segna incassata</button><button id="pvEd">Modifica</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px"><button class="pri" id="pvPdf">Scarica PDF</button><button id="pvXml">Fattura elettronica (XML)</button><button id="pvInc">Segna incassata</button><button id="pvConv" class="pri">Trasforma in fattura</button><button id="pvAcc">Accettato</button><button id="pvRej">Rifiutato</button><button id="pvEd">Modifica</button></div>
+    <p class="note small" id="pvXmlH" hidden>Il file XML è la fattura elettronica vera. Per inviarla: apri <strong>Fatture e Corrispettivi</strong> sul sito dell’Agenzia delle Entrate (con SPID o CIE), vai in <strong>Fatturazione elettronica → Trasmissione → Invia file</strong> e carica il file. Il Sistema di Interscambio la recapita al cliente.</p>
     <div id="fatDoc" class="doc"></div>
-    <p class="hint">Il PDF è la copia di cortesia per il cliente. La fattura valida per il fisco è quella elettronica: inseriscila con gli stessi dati nel servizio gratuito "Fatture e Corrispettivi" dell'Agenzia delle Entrate o nel tuo programma di fatturazione.</p>
+    <p class="hint" id="pvFoot">Il PDF è la copia di cortesia per il cliente. La fattura valida per il fisco è quella elettronica: inseriscila con gli stessi dati nel servizio gratuito "Fatture e Corrispettivi" dell'Agenzia delle Entrate o nel tuo programma di fatturazione.</p>
   </div>
 </div></main>
 <main id="v-cli" class="view band" hidden><div class="wrap cols">
@@ -341,6 +343,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <h3 style="margin-top:24px">Regime e fatture</h3>
     <div class="f"><label for="sReg">Regime fiscale</label><select id="sReg"><option value="forf">Forfettario: fatture senza IVA</option><option value="ord">Ordinario: fatture con IVA al 22%</option></select><div class="hint">Tasse, contributi e scadenze l'app li calcola solo per il forfettario. Con l'ordinario cambia il modello di fattura, ma quei calcoli non valgono.</div></div>
     <div class="f" data-c="cp"><label for="sCpI">Contributo integrativo in fattura (%)</label><input id="sCpI" type="number" step="0.5" min="0" placeholder="es. 4"></div>
+    <div class="f" data-c="cp"><label for="sCpTC">La tua cassa, per la fattura elettronica</label><select id="sCpTC"><option value="TC01">Cassa Forense (avvocati)</option><option value="TC02">Cassa Dottori Commercialisti</option><option value="TC03">Cassa Geometri</option><option value="TC04">Inarcassa (ingegneri e architetti)</option><option value="TC05">Cassa del Notariato</option><option value="TC06">Cassa Ragionieri e Periti commerciali</option><option value="TC07">ENASARCO</option><option value="TC08">ENPACL (consulenti del lavoro)</option><option value="TC09">ENPAM (medici)</option><option value="TC10">ENPAF (farmacisti)</option><option value="TC11">ENPAV (veterinari)</option><option value="TC12">ENPAIA (agricoltura)</option><option value="TC13">Fondo spedizionieri e agenzie marittime</option><option value="TC14">INPGI (giornalisti)</option><option value="TC15">ONAOSI</option><option value="TC16">CASAGIT</option><option value="TC17">EPPI (periti industriali)</option><option value="TC18">EPAP (pluricategoriale)</option><option value="TC19">ENPAB (biologi)</option><option value="TC20">ENPAPI (infermieri)</option><option value="TC21">ENPAP (psicologi)</option></select></div>
     <h3 style="margin-top:24px">I tuoi dati in fattura</h3>
     <div class="grid2">
       <div class="f"><label for="myNome">Nome e cognome o ditta</label><input id="myNome"></div>
@@ -355,7 +358,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     </div>
     <div class="f"><label for="sAvv">Promemoria dei pagamenti</label>
       <div style="display:flex;gap:10px;align-items:center"><input id="sAvv" type="number" min="1" max="120" step="1" inputmode="numeric" style="max-width:110px"><span>giorni prima della scadenza</span></div>
-      <div class="lgd" id="avvP"><button type="button" data-d="1">1 giorno</button><button type="button" data-d="3">3 giorni</button><button type="button" data-d="7">1 settimana</button><button type="button" data-d="15">15 giorni</button><button type="button" data-d="30">1 mese</button><button type="button" data-d="60">2 mesi</button></div><div class="hint" id="avvH">Da 1 a 120 giorni. Vale per i promemoria nell’app e per il calendario del telefono.</div></div>
+      <div class="lgd" id="avvP"><button type="button" data-d="1">1 giorno</button><button type="button" data-d="3">3 giorni</button><button type="button" data-d="7">1 settimana</button><button type="button" data-d="15">15 giorni</button><button type="button" data-d="30">1 mese</button><button type="button" data-d="60">2 mesi</button></div><label class="chk" id="notifRow" hidden style="border:0;padding:8px 0 0"><input type="checkbox" id="notifChk" checked><span>Notifiche sul telefono per pagamenti, dichiarazione e backup</span></label>
+      <div class="hint" id="avvH">Da 1 a 120 giorni. Vale per i promemoria nell’app e per il calendario del telefono.</div></div>
     <p class="hint" id="savedTxt"></p>
   </form>
   <div>
@@ -523,7 +527,7 @@ const S={async get(k){if(MODE==='db'){const s=await ref(k).get();return s.exists
   async set(k,v){if(MODE==='db')return ref(k).set(v);return KV.set(k,v)},
   async del(k){if(MODE==='db')return ref(k).delete();return KV.del(k)}};
 let cur=null,chain=Promise.resolve(),tmr=null;
-function save(){clearTimeout(tmr);$('#savedTxt').textContent='Salvataggio…';tmr=setTimeout(()=>{const snap=JSON.parse(JSON.stringify(cur.data)),id=cur.id;chain=chain.then(()=>S.set('acc-'+id,snap)).then(()=>{$('#savedTxt').textContent='Salvato.'},e=>{$('#savedTxt').textContent='Non salvato: '+(e&&e.message||'errore');toast('Salvataggio non riuscito: riprova.')})},350)}
+function save(){clearTimeout(tmr);$('#savedTxt').textContent='Salvataggio…';tmr=setTimeout(()=>{const snap=JSON.parse(JSON.stringify(cur.data)),id=cur.id;chain=chain.then(()=>S.set('acc-'+id,snap)).then(()=>{$('#savedTxt').textContent='Salvato.';natNotifySoon()},e=>{$('#savedTxt').textContent='Non salvato: '+(e&&e.message||'errore');toast('Salvataggio non riuscito: riprova.')})},350)}
 
 function flushNow(){if(!cur||!tmr)return;clearTimeout(tmr);tmr=null;const snap=JSON.parse(JSON.stringify(cur.data)),id=cur.id;chain=chain.then(()=>S.set('acc-'+id,snap)).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});addEventListener('pagehide',flushNow);
@@ -548,7 +552,7 @@ $('#sIni').addEventListener('change',()=>renderHist());
 const PID='locale';let locked=false,hiddenAt=0,pendingOpen=null;
 function open(id,data){data.s={...defData().s,...data.s};data.e=data.e||[];cur={id,data};LS.set('session',{id});
   $('#boot').hidden=true;$('#auth').hidden=true;$('#app').hidden=false;locked=false;
-  const sy=yOf(data.s.inizio)||new Date().getFullYear(),cy=new Date().getFullYear();selY=Math.max(cy,sy);fillSettings();render();if(!data.s.onb)wizOpen();else dueToast()}
+  const sy=yOf(data.s.inizio)||new Date().getFullYear(),cy=new Date().getFullYear();selY=Math.max(cy,sy);if(!data.s.inizioUso){data.s.inizioUso=today();save()}fillSettings();render();if(!data.s.onb)wizOpen();else{dueToast();setTimeout(sogliaCheck,1200)}natNotifySoon()}
 const hasBio=()=>{try{return!!(window.AndroidBridge&&AndroidBridge.canBiometric&&AndroidBridge.canBiometric())}catch(e){return false}};
 function showLock(){locked=true;$('#boot').hidden=true;$('#app').hidden=true;$('#auth').hidden=false;$('#lkPin').value='';$('#lkErr').textContent='';
   const s=(cur||pendingOpen).data.s,bio=s.bio&&hasBio();$('#lkBio').hidden=!bio;if(bio)setTimeout(askBio,350);else setTimeout(()=>$('#lkPin').focus(),100)}
@@ -598,7 +602,7 @@ function renderPan(c){const d=cur.data,s=d.s,o=c.Y(selY),W=$('#warns');let w='';
   const EX={soc:'hai quote in una società di persone, associazione professionale o impresa familiare',srl:'controlli una SRL con un’attività simile alla tua',exdat:'lavori soprattutto per un datore di lavoro attuale o degli ultimi 2 anni',estero:'non sei residente in Italia',ric85:'l’anno prima hai incassato più di 85.000 €'};
   if((s.excl||[]).length)w+='<p class="alert">Attenzione: '+s.excl.map(k=>EX[k]).filter(Boolean).join('; ')+'. In questi casi di solito non puoi usare il forfettario: parlane con un commercialista prima di aprire, perché questi calcoli potrebbero non valere.</p>';
   if(s.regime==='ord')w+='<p class="alert">Hai impostato il regime ordinario: le fatture escono con IVA, ma tasse, contributi e scadenze di questa app valgono solo per il forfettario.</p>';
-  w+=dueBanner(c);
+  w+=dueBanner(c)+bkBanner()+sogliaNote(c.Y(selY));
   if(+s.dip>35000)w+='<p class="alert">Con più di 35.000 € di reddito da lavoro dipendente o pensione nell’anno prima non puoi applicare il forfettario, salvo che il rapporto sia cessato.</p>';
   if(prevR>85000)w+=`<p class="alert">Nel ${selY-1} hai incassato più di 85.000 €: dal ${selY} esci dal forfettario e questi calcoli non valgono più.</p>`;
   if(o.R0>100000)w+='<p class="alert">Hai superato 100.000 €: esci dal forfettario subito e devi applicare l’IVA dall’operazione che ha fatto superare la soglia.</p>';
@@ -693,9 +697,9 @@ let lstK='f',lstM=null;
 function goList(k,m){lstK=k;lstM=m??null;$('#lQ').value='';$('#lCat').value='';view='lst';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected','false'));$$('.view').forEach(v=>v.hidden=v.id!=='v-lst');render();window.scrollTo(0,0)}
 $('#lBack').onclick=()=>$('.tabs [data-v=pan]').click();
 $('#lQ').oninput=()=>renderLst();$('#lCat').onchange=()=>renderLst();
-$('#lAdd').onclick=()=>{if(lstK!=='spesa'){goFat(null);return}$('.tabs [data-v=mov]').click();setMode(lstK==='spesa'?'s':'f');window.scrollTo(0,0);setTimeout(()=>(lstK==='spesa'?$('#xA'):$('#fN')).focus(),50)};
+$('#lAdd').onclick=()=>{if(lstK==='prev'){goFat(null,null,false,false,'q');return}if(lstK!=='spesa'){goFat(null);return}$('.tabs [data-v=mov]').click();setMode(lstK==='spesa'?'s':'f');window.scrollTo(0,0);setTimeout(()=>(lstK==='spesa'?$('#xA'):$('#fN')).focus(),50)};
 $('#lMon').onclick=ev=>{if(ev.target.id==='lAll'){lstM=null;renderLst()}};
-function renderLst(){if(lstK==='pend')return renderPend();const isF=lstK==='f',q=norm($('#lQ').value.trim());$('#lCat').hidden=isF;
+function renderLst(){if(lstK==='pend')return renderPend();if(lstK==='prev')return renderPrev();const isF=lstK==='f',q=norm($('#lQ').value.trim());$('#lCat').hidden=isF;
   if(!isF&&!$('#lCat').options.length)$('#lCat').innerHTML='<option value="">Tutte le categorie</option>'+CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
   const cat=$('#lCat').value,dt=e=>isF?e.di:e.d;
   let L=cur.data.e.filter(e=>isF?e.t==='f'&&e.di&&yOf(e.di)===selY:e.t==='u'&&e.ut==='spesa'&&yOf(e.d)===selY);
@@ -714,7 +718,7 @@ function renderLst(){if(lstK==='pend')return renderPend();const isF=lstK==='f',q
   for(const m of Object.keys(by).map(Number).sort((a,b)=>b-a)){const s=by[m].reduce((t,e)=>t+val(e),0);
     html+=`<h3 style="margin:22px 0 0;display:flex;justify-content:space-between;gap:10px"><span>${MESI_L[m][0].toUpperCase()+MESI_L[m].slice(1)}</span><span class="nw ${isF?'c-in':'c-out'}">${isF?'+':'−'}${eur0(s)}</span></h3>`+by[m].map(rowH).join('')}
   $('#lst').innerHTML=html||`<div class="empty" style="margin-top:14px"><p style="margin:0">${isF?'Nessuna entrata incassata':'Nessuna spesa'}${lstM!==null?' in '+MESI_L[lstM]:''} nel ${selY}.</p></div>`}
-async function afterInvoice(e){const s=cur.data.s,dt=e.di||e.de,y=yOf(dt);
+async function afterInvoice(e){setTimeout(sogliaCheck,2500);const s=cur.data.s,dt=e.di||e.de,y=yOf(dt);
   if(flt&&flt!=='f'){flt='';$$('#flt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===''))}
   if(movM!==null&&(y!==selY||mOf(dt)-1!==movM))movM=null;
   if(s.inizio&&dt<s.inizio){render();if(await modal('Fattura prima dell\u2019apertura','La fattura è del '+fmtD(dt)+', ma la partita IVA risulta aperta dal '+fmtD(s.inizio)+': così non entra nei calcoli. Vuoi spostare la data di apertura al '+fmtD(e.de)+'?','','Sposta l\u2019apertura')){s.inizio=e.de;$('#sIni').value=e.de;save();setHints();if(y!==selY)selY=y;render();toast('Apertura spostata al '+fmtD(e.de)+': la fattura ora è nei calcoli.',()=>goList(e.di?'f':'pend'),'Vedi')}return}
@@ -741,7 +745,7 @@ async function markInc(e){const s=cur.data.s,def=today()<e.de?e.de:today();
   e.di=di;save();const y=yOf(di);
   if(s.inizio&&di<s.inizio)toast('Attenzione: l\u2019incasso è prima dell\u2019apertura della partita IVA ('+fmtD(s.inizio)+') e non entra nei calcoli.');
   else if(y!==selY)toast('Incassata il '+fmtD(di)+': la trovi nelle entrate del '+y+'.',()=>{selY=y;goList('f')},'Vai al '+y);
-  else toast('Incassata il '+fmtD(di)+': ora è nelle entrate.');render()}
+  else toast('Incassata il '+fmtD(di)+': ora è nelle entrate.');render();sogliaCheck()}
 const listClick=ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const L=cur.data.e,i=L.findIndex(x=>x.id===b.dataset.id),e=L[i];if(!e)return;
   if(b.dataset.a==='img'){showImg(e.img);return}if(b.dataset.a==='vedi'){goFat(e.id,null,true);return}if(b.dataset.a==='ed'&&e.lines){goFat(e.id);return}
   if(b.dataset.a==='ed'&&view==='lst')$('.tabs [data-v=mov]').click();
@@ -798,7 +802,7 @@ $('#aL').onclick=ev=>{const b=ev.target.closest('button[data-c]');if(!b)return;c
     renderAteco();return}s.ateco=b.dataset.c;s.atecoDesc=b.dataset.t;s.gruppo='';$('#sAt').value=s.ateco;$('#sGr').value='';
   const h=cHint(s.ateco);if(h&&s.cassa!==h&&!s.cassaSet){s.cassa=h;$('#sCa').value=h}setHints();renderAteco();fPrev();save();toast('Codice '+s.ateco+' impostato: calcoli aggiornati.')};
 $('#aPick').onclick=ev=>{const b=ev.target.closest('button[data-p]');if(!b||!AT)return;const m=AT.B.find(z=>z.c===b.dataset.p);pick07(m.c,m.t);$('#aPick').innerHTML='';toast('Codice 2007 '+m.c+' impostato: coefficiente '+coefOf(m.c)+'%.');renderAteco()};
-const F={sReg:'regime',sCpI:'cpInt',myNome:'myNome',myPIVA:'myPIVA',myCF:'myCF',myInd:'myInd',myCap:'myCap',myCitta:'myCitta',myProv:'myProv',myMail:'myMail',myIban:'myIban',sAvv:'avv',sNome:'nome',sIni:'inizio',sAt:'ateco',sAt25:'ateco25',sGr:'gruppo',sCa:'cassa',sGs:'gsAl',sRid:'rid',sCpA:'cpAl',sCpM:'cpMin',sDip:'dip'};
+const F={sCpTC:'cpTC',sReg:'regime',sCpI:'cpInt',myNome:'myNome',myPIVA:'myPIVA',myCF:'myCF',myInd:'myInd',myCap:'myCap',myCitta:'myCitta',myProv:'myProv',myMail:'myMail',myIban:'myIban',sAvv:'avv',sNome:'nome',sIni:'inizio',sAt:'ateco',sAt25:'ateco25',sGr:'gruppo',sCa:'cassa',sGs:'gsAl',sRid:'rid',sCpA:'cpAl',sCpM:'cpMin',sDip:'dip'};
 $('#sGr').innerHTML='<option value="">Automatico dal codice ATECO</option>'+GR.map(g=>`<option value="${g.id}">${g.c}% · ${esc(g.n)} (${g.ex})</option>`).join('');
 function fillSettings(){const s=cur.data.s;renderHist();for(const[id,k]of Object.entries(F))$('#'+id).value=s[k]??'';$('#sRiv').value=s.rivalsa?'1':'0';$('#sEs').value=s.esonero?'1':'0';$('#sSt').value=s.startup?'1':'0';$('#aQ').value='';setHints();renderAteco();resetF();resetS();resetU()}
 function setHints(){const s=cur.data.s,a=groupFor(s.ateco),g=GR.find(x=>x.id===a);
@@ -809,13 +813,13 @@ $('#sCa').addEventListener('change',()=>{cur.data.s.cassaSet=true});
 $('#sAt').addEventListener('input',()=>{cur.data.s.atecoDesc=((COMMON.find(x=>x[0]===$('#sAt').value.trim())||[])[1])||''});
 $('#set').addEventListener('input',ev=>{if(ev.target.id==='aQ')return;const s=cur.data.s;for(const[id,k]of Object.entries(F))s[k]=$('#'+id).value;s.rivalsa=$('#sRiv').value==='1';s.esonero=$('#sEs').value==='1';s.startup=$('#sSt').value==='1';if(!s.inizio)s.inizio=today();setHints();fPrev();save()});
 $('#set').addEventListener('submit',e=>e.preventDefault());
-function renderAcc(){$('#accTxt').textContent=MODE==='db'?'I dati sono salvati nel tuo spazio privato su Claude: li vedi solo tu.':'I dati sono salvati solo su questo telefono. Scarica ogni tanto un backup.';$('#bk').value=JSON.stringify(cur.data);renderPin()}
+function renderAcc(){$('#notifRow').hidden=!hasNotif();$('#notifChk').checked=cur.data.s.notif!==false;$('#accTxt').textContent=MODE==='db'?'I dati sono salvati nel tuo spazio privato su Claude: li vedi solo tu.':'I dati sono salvati solo su questo telefono. Scarica ogni tanto un backup.';$('#bk').value=JSON.stringify(cur.data);renderPin()}
 async function buildBackup(){const o=JSON.parse(JSON.stringify(cur.data));o.img={};for(const e of cur.data.e)if(e.img&&!o.img[e.img]){try{const d=await S.get('img-'+e.img);if(d&&typeof d.d==='string')o.img[e.img]=d.d}catch(x){}}o.creato=today();return o}
 function parseBackup(txt){const d=JSON.parse(txt);if(!d||typeof d!=='object'||!d.s||!Array.isArray(d.e))throw new Error('bk');return d}
 async function applyBackup(d){const img=d.img&&typeof d.img==='object'?d.img:{};let n=0;
   for(const[k,v]of Object.entries(img))if(/^[a-f0-9]{8,64}$/.test(k)&&typeof v==='string'&&v.startsWith('data:image/jpeg;base64,')){try{await S.set('img-'+k,{d:v});n++}catch(x){}}
-  return{v:1,s:{...defData().s,...d.s},e:d.e.filter(x=>x&&(x.t==='f'||x.t==='u')).map(x=>({...x,id:String(x.id||rnd())})),c:Array.isArray(d.c)?d.c:[],pig:Array.isArray(d.pig)?d.pig:[]}}
-$('#bkDl2').onclick=async()=>{const b=$('#bkDl2');b.disabled=true;try{const o=await buildBackup(),ok=await saveFile('Backup conti partita IVA '+today()+'.json',JSON.stringify(o));toast(ok?'Backup pronto: salvalo su Drive o mandalo per email.':'Download annullato.')}finally{b.disabled=false}};
+  return{v:1,s:{...defData().s,...d.s},e:d.e.filter(x=>x&&(x.t==='f'||x.t==='u')).map(x=>({...x,id:String(x.id||rnd())})),c:Array.isArray(d.c)?d.c:[],pig:Array.isArray(d.pig)?d.pig:[],q:Array.isArray(d.q)?d.q:[]}}
+$('#bkDl2').onclick=async()=>{const b=$('#bkDl2');b.disabled=true;try{const o=await buildBackup(),ok=await saveFile('Backup conti partita IVA '+today()+'.json',JSON.stringify(o));if(ok){cur.data.s.lastBk=today();save()}toast(ok?'Backup pronto: salvalo su Drive o mandalo per email.':'Download annullato.')}finally{b.disabled=false}};
 $('#bkUp').onclick=()=>$('#bkFile').click();
 $('#bkFile').onchange=async()=>{const f=$('#bkFile').files[0];$('#bkFile').value='';if(!f)return;let d;try{d=parseBackup(await f.text())}catch(e){toast('Questo file non è un backup dell\u2019app.');return}
   const n=d.e.length;if(!await modal('Caricare il backup?','Il file contiene '+n+' movimenti'+(d.creato?' ed è del '+fmtD(d.creato):'')+'. Sostituisce i dati che ci sono ora nell\u2019app.','','Carica'))return;
@@ -837,7 +841,7 @@ $('#delAcc').onclick=async()=>{if(!await modal('Cancellare tutti i dati?','Fattu
 
 /* ---- file e librerie ---- */
 let lastDic=null;
-const MIME={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ics:'text/calendar',json:'application/json',csv:'text/csv'};
+const MIME={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ics:'text/calendar',json:'application/json',csv:'text/csv',xml:'application/xml',zip:'application/zip'};
 const toB64=data=>new Promise((res,rej)=>{const b=data instanceof Blob?data:new Blob([data]),r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(b)});
 async function saveFile(name,data){if(window.AndroidBridge){try{return!!AndroidBridge.saveFile(name,await toB64(data),MIME[name.split('.').pop().toLowerCase()]||'application/octet-stream')}catch(e){return false}}
   try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data});return true}}catch(e){if(e&&e.code==='declined')return false}
@@ -874,10 +878,10 @@ $('#cQ').oninput=()=>renderCli();
 function cliTot(id){let y=0,a=0,n=0;for(const e of cur.data.e)if(e.t==='f'&&e.cid===id){n++;if(e.di){a+=ricF(e);if(yOf(e.di)===selY)y+=ricF(e)}}return{y,a,n}}
 function renderCli(){const q=norm($('#cQ').value.trim()),L=CL().filter(c=>!q||norm([c.nome,c.cf,c.piva,c.citta].join(' ')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'it'));
   $('#cliL').innerHTML=L.length?L.map(c=>{const t=cliTot(c.id);return`<div class="entry"><div><strong>${esc(c.nome)}</strong> <span class="chip">${c.tipo==='az'?'Azienda':'Privato'}</span><div class="small mut">${esc([c.piva?'P.IVA '+c.piva:'',c.cf?'CF '+c.cf:'',c.citta].filter(Boolean).join(' · '))}</div><div class="small">${t.n} ${t.n===1?'fattura':'fatture'} · incassati ${eur0(t.y)} nel ${selY}, ${eur0(t.a)} in tutto</div></div><div></div>
-    <div class="acts"><button class="lnk" data-ca="fat" data-id="${esc(c.id)}">Crea fattura</button><button class="lnk" data-ca="ed" data-id="${esc(c.id)}">Modifica</button><button class="lnk" data-ca="del" data-id="${esc(c.id)}">Elimina</button></div></div>`}).join('')
+    <div class="acts"><button class="lnk" data-ca="fat" data-id="${esc(c.id)}">Crea fattura</button><button class="lnk" data-ca="prev" data-id="${esc(c.id)}">Preventivo</button><button class="lnk" data-ca="ed" data-id="${esc(c.id)}">Modifica</button><button class="lnk" data-ca="del" data-id="${esc(c.id)}">Elimina</button></div></div>`}).join('')
     :'<div class="empty"><p style="margin:0">Nessun cliente in rubrica. Aggiungilo dal modulo: poi lo scegli dalla lista quando fai una fattura.</p></div>'}
 $('#cliL').onclick=async ev=>{const b=ev.target.closest('button[data-ca]');if(!b)return;const L=CL(),i=L.findIndex(x=>x.id===b.dataset.id),c=L[i];if(!c)return;
-  if(b.dataset.ca==='fat'){goFat(null,c.id);return}
+  if(b.dataset.ca==='fat'){goFat(null,c.id);return}if(b.dataset.ca==='prev'){goFat(null,c.id,false,false,'q');return}
   if(b.dataset.ca==='ed'){editC=c.id;for(const[id,k]of Object.entries(CFM))$('#'+id).value=c[k]||'';$('#cliH').textContent='Modifica cliente';$('#cCancel').hidden=false;$('#cSave').textContent='Aggiorna cliente';window.scrollTo({top:0,behavior:'smooth'});return}
   if(b.dataset.ca==='del'){if(!await modal('Eliminare '+c.nome+'?','Lo tolgo dalla rubrica. Le fatture già fatte restano con il suo nome.','','Elimina'))return;L.splice(i,1);save();renderCli()}};
 
@@ -895,11 +899,12 @@ function invCalc(s,rows,cl){const forf=s.regime!=='ord',imp=r2(rows.reduce((t,r)
   return{forf,imp,riv,integr,ip,iva,bollo,bc,rit,tot,netto:r2(tot-rit),dic}}
 let FT={id:null,rows:[]};
 function fatShow(pv){$('#fatEd').hidden=pv;$('#fatPv').hidden=!pv}
-function goFat(id,cid,preview,keep){view='fat';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected','false'));$$('.view').forEach(v=>v.hidden=v.id!=='v-fat');
-  const e=id?cur.data.e.find(x=>x.id===id):null;
-  if(!keep){FT={id:e?e.id:null,rows:e&&e.lines?e.lines.map(r=>({...r})):[{d:'',q:1,p:''}]};
-    $('#ftN').value=e?e.n:nextNum(yOf(today()));$('#ftD').value=e?e.de:today();$('#ftS').value=e&&e.scad?e.scad:addDays(today(),30);$('#ftNote').value=e&&e.note||''}
-  fillCliSel(cid||(e&&e.cid)||$('#ftC').value);$('#fatH').textContent=FT.id?'Modifica fattura '+$('#ftN').value:'Nuova fattura';$('#ftErr').textContent='';
+function goFat(id,cid,preview,keep,kind){view='fat';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected','false'));$$('.view').forEach(v=>v.hidden=v.id!=='v-fat');
+  if(!keep)FT.kind=kind||'f';const isQ=FT.kind==='q',e=id?(isQ?QL():cur.data.e).find(x=>x.id===id):null;
+  if(!keep){FT={kind:FT.kind,id:e?e.id:null,rows:e&&e.lines?e.lines.map(r=>({...r})):[{d:'',q:1,p:''}]};
+    $('#ftN').value=e?e.n:(isQ?nextQNum(yOf(today())):nextNum(yOf(today())));$('#ftD').value=e?e.de:today();$('#ftS').value=e&&e.scad?e.scad:addDays(today(),30);$('#ftNote').value=e&&e.note||''}
+  fillCliSel(cid||(e&&e.cid)||$('#ftC').value);$('#fatH').textContent=(FT.id?'Modifica ':'Nuov'+(isQ?'o ':'a '))+(isQ?'preventivo':'fattura')+(FT.id?' '+$('#ftN').value:'');$('#ftErr').textContent='';
+  $('label[for=ftS]').textContent=isQ?'Valido fino al':'Pagamento entro';$('#ftSave').textContent=isQ?'Salva e vedi il preventivo':'Salva e vedi la fattura';
   const s=cur.data.s;$('#fatReg').textContent=(s.regime==='ord'?'Regime ordinario: IVA al 22%':'Regime forfettario: senza IVA')+' · '+(s.cassa==='gs'?'Gestione separata'+(s.rivalsa?', con rivalsa INPS 4%':''):s.cassa==='cp'?'cassa professionale, con contributo integrativo del '+(s.cpInt||4)+'%':isImpresa(s)?CN[s.cassa]:'senza cassa')+'. Il modello si adatta da solo a queste impostazioni.';
   ftRows();if(preview&&e)fatPreview(e);else fatShow(false);window.scrollTo(0,0)}
 function fillCliSel(sel){const L=CL().slice().sort((a,b)=>a.nome.localeCompare(b.nome,'it'));$('#ftC').innerHTML='<option value="">Scegli un cliente…</option>'+L.map(c=>`<option value="${esc(c.id)}"${c.id===sel?' selected':''}>${esc(c.nome)}</option>`).join('')}
@@ -919,23 +924,28 @@ $('#ftSave').onclick=()=>{const s=cur.data.s,cid=$('#ftC').value,cl=CL().find(c=
   if(!cl){$('#ftErr').textContent='Scegli un cliente, o aggiungilo con “+ Nuovo cliente”.';return}
   if(!rows.length){$('#ftErr').textContent='Scrivi almeno una prestazione con descrizione e prezzo.';return}
   const n=$('#ftN').value.trim(),de=$('#ftD').value;if(!n||!de){$('#ftErr').textContent='Servono numero e data.';return}
-  if(cur.data.e.some(x=>x.t==='f'&&x.n===n&&x.id!==FT.id)){$('#ftErr').textContent='Esiste già una fattura numero '+n+'.';return}
+  const isQ=FT.kind==='q';if((isQ?QL():cur.data.e.filter(x=>x.t==='f')).some(x=>x.n===n&&x.id!==FT.id)){$('#ftErr').textContent='Esiste già '+(isQ?'un preventivo':'una fattura')+' numero '+n+'.';return}
   const k=invCalc(s,rows,cl),L=cur.data.e,e={t:'f',n,de,cid,cli:cl.nome,lines:rows,imp:k.imp,riv:k.riv,integr:k.integr,iva:k.iva,rit:k.rit,bollo:k.bollo,bc:k.bc,forf:k.forf,scad:$('#ftS').value,note:$('#ftNote').value.trim(),
     cl:{...cl},my:{nome:s.myNome,piva:s.myPIVA,cf:s.myCF,ind:s.myInd,cap:s.myCap,citta:s.myCitta,prov:s.myProv,mail:s.myMail,iban:s.myIban},dic:k.dic,ip:k.ip,tot:k.tot,netto:k.netto};
-  let id=FT.id;if(id){const i=L.findIndex(x=>x.id===id);e.di=L[i].di||'';L[i]={...L[i],...e}}else{id=rnd();L.push({id,di:'',...e})}FT.id=id;save();
-  fatPreview(L.find(x=>x.id===id));toast('Fattura '+n+' salvata tra quelle da incassare.')};
-function fatPreview(e){fatShow(true);const m=e.my||{},c=e.cl||{},rowsH=(e.lines||[]).map(r=>`<tr><td>${esc(r.d)}</td><td class="r">${esc(String(r.q).replace('.',','))}</td><td class="r nw">${eur(r.p)}</td><td class="r nw">${eur(r.q*r.p)}</td></tr>`).join('');
+  if(isQ){const Q=QL();e.kind='q';delete e.t;let qid=FT.id;if(qid){const i=Q.findIndex(x=>x.id===qid);Q[i]={...Q[i],...e}}else{qid=rnd();Q.push({id:qid,stato:'attesa',...e})}FT.id=qid;save();fatPreview(Q.find(x=>x.id===qid));toast('Preventivo '+n+' salvato.');return}
+  let id=FT.id;if(id){const i=L.findIndex(x=>x.id===id);e.di=L[i].di||'';L[i]={...L[i],...e}}else{id=rnd();L.push({id,di:'',...e})}FT.id=id;
+  if(FT.fromQ){const q=QL().find(x=>x.id===FT.fromQ);if(q){q.stato='accettato';q.fid=id}FT.fromQ=null}save();
+  fatPreview(L.find(x=>x.id===id));toast('Fattura '+n+' salvata tra quelle da incassare.');sogliaCheck()};
+function fatPreview(e){fatShow(true);const isQ=e.kind==='q';const m=e.my||{},c=e.cl||{},rowsH=(e.lines||[]).map(r=>`<tr><td>${esc(r.d)}</td><td class="r">${esc(String(r.q).replace('.',','))}</td><td class="r nw">${eur(r.p)}</td><td class="r nw">${eur(r.q*r.p)}</td></tr>`).join('');
   const T=[['Imponibile',e.imp]];if(e.riv)T.push(['Rivalsa INPS 4%',e.riv]);if(e.integr)T.push(['Contributo integrativo '+e.ip+'%',e.integr]);if(!e.forf)T.push(['IVA 22%',e.iva]);if(e.bollo&&e.bc)T.push(['Marca da bollo',e.bollo]);T.push(['Totale',e.tot]);if(e.rit)T.push(['Ritenuta d’acconto 20%',-e.rit],['Netto a pagare',e.netto]);
   const miss=!m.nome||!(m.piva||m.cf);
   $('#fatDoc').innerHTML=(miss?'<p class="alert">Mancano i tuoi dati: completali in Impostazioni, “I tuoi dati in fattura”, poi apri Modifica e salva di nuovo.</p>':'')+
    `<div class="two"><div><strong style="font-size:16px">${esc(m.nome||'Il tuo nome')}</strong><div>${esc(m.ind||'')}</div><div>${esc([m.cap,m.citta,m.prov?'('+m.prov+')':''].filter(Boolean).join(' '))}</div><div>${m.piva?'P.IVA '+esc(m.piva):''}${m.cf?' · CF '+esc(m.cf):''}</div><div>${esc(m.mail||'')}</div></div>
    <div><span class="mut small">Cliente</span><br><strong>${esc(c.nome||e.cli)}</strong><div>${esc(c.ind||'')}</div><div>${esc([c.cap,c.citta,c.prov?'('+c.prov+')':''].filter(Boolean).join(' '))}</div><div>${c.piva?'P.IVA '+esc(c.piva):''}${c.cf?(c.piva?' · ':'')+'CF '+esc(c.cf):''}</div><div class="small mut">${c.sdi?'Codice destinatario o PEC: '+esc(c.sdi):''}</div></div></div>
-   <h3>Fattura n. ${esc(e.n)} del ${fmtD(e.de)}</h3>
+   <h3>${isQ?'Preventivo':'Fattura'} n. ${esc(e.n)} del ${fmtD(e.de)}</h3>
    <table><thead><tr><th>Descrizione</th><th class="r">Q.tà</th><th class="r">Prezzo</th><th class="r">Importo</th></tr></thead><tbody>${rowsH}</tbody></table>
    <table style="max-width:340px;margin:12px 0 0 auto"><tbody>${T.map(([a,b],i)=>`<tr><td>${i===T.length-1?'<strong>'+esc(a)+'</strong>':esc(a)}</td><td class="r nw">${i===T.length-1?'<strong>'+eur(b)+'</strong>':eur(b)}</td></tr>`).join('')}</tbody></table>
    <div style="margin-top:16px" class="small">${(e.dic||[]).map(t=>`<p style="margin:0 0 6px">${esc(t)}</p>`).join('')}</div>
-   <div style="margin-top:10px"><strong>Pagamento</strong>: bonifico${m.iban?' su IBAN '+esc(m.iban):''}${e.scad?' entro il '+fmtD(e.scad):''}.</div>${e.note?`<p>${esc(e.note)}</p>`:''}`;
-  $('#pvInc').hidden=!!e.di;$('#pvInc').onclick=async()=>{await markInc(e);fatPreview(e)};$('#pvEd').onclick=()=>goFat(e.id);$('#pvPdf').onclick=()=>invPdf(e)}
+   <div style="margin-top:10px">${isQ?'<strong>Validità</strong>: '+(e.scad?'fino al '+fmtD(e.scad):'da concordare')+'. Pagamento con bonifico dopo la fattura.':'<strong>Pagamento</strong>: bonifico'+(m.iban?' su IBAN '+esc(m.iban):'')+(e.scad?' entro il '+fmtD(e.scad):'')+'.'}</div>${e.note?`<p>${esc(e.note)}</p>`:''}`;
+  $('#pvInc').hidden=isQ||!!e.di;$('#pvXml').hidden=isQ;$('#pvXmlH').hidden=isQ;$('#pvConv').hidden=!isQ||!!e.fid;$('#pvAcc').hidden=!isQ||e.stato==='accettato';$('#pvRej').hidden=!isQ||e.stato==='rifiutato';
+  $('#pvFoot').hidden=isQ;$('#pvInc').onclick=async()=>{await markInc(e);fatPreview(e)};$('#pvEd').onclick=()=>goFat(e.id,null,false,false,isQ?'q':'f');$('#pvPdf').onclick=()=>invPdf(e);$('#pvXml').onclick=()=>invXml(e);
+  $('#pvConv').onclick=()=>quoteToInv(e);$('#pvAcc').onclick=()=>{e.stato='accettato';save();fatPreview(e);toast('Preventivo segnato come accettato.')};$('#pvRej').onclick=()=>{e.stato='rifiutato';save();fatPreview(e);toast('Preventivo segnato come rifiutato.')};
+  if(isQ)$('#fatDoc').insertAdjacentHTML('afterbegin',`<p class="small" style="margin:0 0 12px"><span class="chip${e.stato==='accettato'?' ok':e.stato==='rifiutato'?'':' pend'}">${e.stato==='accettato'?'Accettato'+(e.fid?' · fattura fatta':''):e.stato==='rifiutato'?'Rifiutato':'In attesa di risposta'}</span></p>`)}
 async function invPdf(e){const b=$('#pvPdf');b.disabled=true;b.textContent='Preparo il PDF…';
   try{await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),m=e.my||{},c=e.cl||{},W=210,L=18,R=W-18;let y=20;
     const T=(t,x,yy,o)=>doc.text(Array.isArray(t)?t:String(t),x,yy,o),money=n=>r2(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -943,17 +953,113 @@ async function invPdf(e){const b=$('#pvPdf');b.disabled=true;b.textContent='Prep
     const sl=[m.ind,[m.cap,m.citta,m.prov?'('+m.prov+')':''].filter(Boolean).join(' '),[m.piva?'P.IVA '+m.piva:'',m.cf?'CF '+m.cf:''].filter(Boolean).join('  '),m.mail].filter(Boolean);sl.forEach((t,i)=>T(t,L,y+6+i*4.6));
     const cx=118;doc.setFontSize(8.5);doc.setTextColor(110);T('Cliente',cx,y);doc.setTextColor(0);doc.setFontSize(10.5);doc.setFont('helvetica','bold');T(c.nome||e.cli||'',cx,y+5.5);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
     const cl=[c.ind,[c.cap,c.citta,c.prov?'('+c.prov+')':''].filter(Boolean).join(' '),[c.piva?'P.IVA '+c.piva:'',c.cf?'CF '+c.cf:''].filter(Boolean).join('  '),c.sdi?'Cod. dest./PEC '+c.sdi:''].filter(Boolean);cl.forEach((t,i)=>T(t,cx,y+10.5+i*4.6));
-    y+=Math.max(sl.length,cl.length+1)*4.6+16;doc.setFont('helvetica','bold');doc.setFontSize(15);T('Fattura n. '+e.n+' del '+fmtD(e.de),L,y);y+=9;
+    y+=Math.max(sl.length,cl.length+1)*4.6+16;doc.setFont('helvetica','bold');doc.setFontSize(15);T((e.kind==='q'?'Preventivo n. ':'Fattura n. ')+e.n+' del '+fmtD(e.de),L,y);y+=9;
     doc.setFontSize(9);doc.setFillColor(238,238,238);doc.rect(L,y-4.5,R-L,7,'F');T('Descrizione',L+2,y);T('Q.tà',128,y,{align:'right'});T('Prezzo',155,y,{align:'right'});T('Importo',R-2,y,{align:'right'});y+=7;doc.setFont('helvetica','normal');
     for(const r of e.lines||[]){const d=doc.splitTextToSize(r.d,100);T(d,L+2,y);T(String(r.q).replace('.',','),128,y,{align:'right'});T(money(r.p),155,y,{align:'right'});T(money(r.q*r.p),R-2,y,{align:'right'});y+=d.length*4.4+2.5;doc.setDrawColor(220);doc.line(L,y-2.5,R,y-2.5)}
     y+=4;const TT=[['Imponibile',e.imp]];if(e.riv)TT.push(['Rivalsa INPS 4%',e.riv]);if(e.integr)TT.push(['Contributo integrativo '+e.ip+'%',e.integr]);if(!e.forf)TT.push(['IVA 22%',e.iva]);if(e.bollo&&e.bc)TT.push(['Marca da bollo',e.bollo]);TT.push(['Totale',e.tot]);if(e.rit)TT.push(['Ritenuta d’acconto 20%',-e.rit],['Netto a pagare',e.netto]);
     TT.forEach(([a,v],i)=>{const last=i===TT.length-1;doc.setFont('helvetica',last?'bold':'normal');doc.setFontSize(last?11:9.5);T(a,128,y);T(money(v),R-2,y,{align:'right'});y+=last?7:5.2});
     y+=4;doc.setFont('helvetica','normal');doc.setFontSize(8.5);for(const t of e.dic||[]){const d=doc.splitTextToSize(t,R-L);T(d,L,y);y+=d.length*4+1.5}
-    y+=3;doc.setFontSize(9.5);const pay=doc.splitTextToSize('Pagamento: bonifico'+(m.iban?' su IBAN '+m.iban:'')+(e.scad?' entro il '+fmtD(e.scad):'')+'.',R-L);T(pay,L,y);y+=pay.length*4.6;
+    y+=3;doc.setFontSize(9.5);const pay=doc.splitTextToSize(e.kind==='q'?'Preventivo valido '+(e.scad?'fino al '+fmtD(e.scad):'salvo diverso accordo')+'. Non è una fattura: la fattura verrà emessa dopo l\u2019accettazione.':'Pagamento: bonifico'+(m.iban?' su IBAN '+m.iban:'')+(e.scad?' entro il '+fmtD(e.scad):'')+'.',R-L);T(pay,L,y);y+=pay.length*4.6;
     if(e.note){const d=doc.splitTextToSize(e.note,R-L);T(d,L,y+2);y+=d.length*4.6+2}
-    doc.setFontSize(7.5);doc.setTextColor(120);T('Copia di cortesia. La fattura valida ai fini fiscali è quella elettronica trasmessa tramite il Sistema di Interscambio.',L,285);
-    const ok=await saveFile('Fattura '+e.n.replace(/\//g,'-')+' '+(c.nome||e.cli||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)+'.pdf',doc.output('blob'));toast(ok?'PDF pronto.':'Download annullato.')}
+    doc.setFontSize(7.5);doc.setTextColor(120);if(e.kind!=='q')T('Copia di cortesia. La fattura valida ai fini fiscali è quella elettronica trasmessa tramite il Sistema di Interscambio.',L,285);
+    const ok=await saveFile((e.kind==='q'?'Preventivo ':'Fattura ')+e.n.replace(/\//g,'-')+' '+(c.nome||e.cli||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)+'.pdf',doc.output('blob'));toast(ok?'PDF pronto.':'Download annullato.')}
   catch(er){toast('Non riesco a creare il PDF adesso: controlla la connessione e riprova.')}finally{b.disabled=false;b.textContent='Scarica PDF'}}
+
+/* ---- preventivi ---- */
+const QL=()=>cur.data.q||(cur.data.q=[]);
+function nextQNum(y){let m=0;for(const q of QL()){const r=/^\s*P?(\d+)\s*\/\s*(\d{4})\s*$/i.exec(q.n||'');if(r&&+r[2]===y)m=Math.max(m,+r[1])}return'P'+(m+1)+'/'+y}
+function quoteToInv(q){goFat(null,q.cid,false,false,'f');FT.rows=(q.lines||[]).map(r=>({...r}));FT.fromQ=q.id;$('#ftNote').value=q.note||'';ftRows();toast('Controlla i dati e salva: il preventivo diventa una fattura.')}
+$('#mkQ').onclick=()=>goFat(null,null,false,false,'q');
+$('#goQ').onclick=()=>goList('prev');
+function renderPrev(){const q=norm($('#lQ').value.trim());$('#lCat').hidden=true;$('#lMon').innerHTML='';
+  let L=QL().slice();if(q)L=L.filter(x=>norm([x.n,x.cli].join(' ')).includes(q));L.sort((a,b)=>a.de<b.de?1:-1);
+  const att=L.filter(x=>x.stato==='attesa'),tot=att.reduce((s,x)=>s+(x.tot||0),0);
+  $('#lH').textContent='Preventivi';$('#lTot').textContent=eur0(tot);$('#lTot').className='num big c-pend';$('#lAdd').textContent='+ Crea preventivo';
+  $('#lSub').textContent=L.length?att.length+' in attesa di risposta, per '+eur0(tot)+' · '+L.filter(x=>x.stato==='accettato').length+' accettati':'';
+  const st=x=>x.stato==='accettato'?'<span class="chip ok">accettato'+(x.fid?' · fatturato':'')+'</span>':x.stato==='rifiutato'?'<span class="chip">rifiutato</span>':(x.scad&&x.scad<today()?'<span class="chip">scaduto</span>':'<span class="chip pend">in attesa</span>');
+  $('#lst').innerHTML=L.length?L.map(x=>`<div class="entry"><div><strong>Preventivo ${esc(x.n)}</strong> <span class="mut">${esc(x.cli||'')}</span><div class="small mut">${fmtD(x.de)}${x.scad?' · valido fino al '+fmtD(x.scad):''} · ${st(x)}</div></div><div class="num r nw c-pend" style="font-size:18px">${eur(x.tot||0)}</div>
+    <div class="acts"><button class="lnk" data-qa="vedi" data-id="${esc(x.id)}">Vedi</button>${x.fid?'':`<button class="lnk" data-qa="conv" data-id="${esc(x.id)}">Trasforma in fattura</button>`}<button class="lnk" data-qa="ed" data-id="${esc(x.id)}">Modifica</button><button class="lnk" data-qa="del" data-id="${esc(x.id)}">Elimina</button></div></div>`).join('')
+    :'<div class="empty" style="margin-top:14px"><p style="margin:0">Nessun preventivo. Crealo come una fattura: se il cliente accetta, lo trasformi in fattura con un tocco.</p></div>'}
+$('#lst').addEventListener('click',async ev=>{const b=ev.target.closest('[data-qa]');if(!b)return;const Q=QL(),i=Q.findIndex(x=>x.id===b.dataset.id),q=Q[i];if(!q)return;
+  if(b.dataset.qa==='vedi')goFat(q.id,null,true,false,'q');if(b.dataset.qa==='ed')goFat(q.id,null,false,false,'q');if(b.dataset.qa==='conv')quoteToInv(q);
+  if(b.dataset.qa==='del'){if(!await modal('Eliminare il preventivo '+q.n+'?','','','Elimina'))return;Q.splice(i,1);save();renderPrev()}});
+
+/* ---- fattura elettronica XML (FatturaPA FPR12) ---- */
+const lat=v=>String(v??'').replace(/[\u2018\u2019\u201A\u2032]/g,"'").replace(/[\u201C\u201D\u201E]/g,'"').replace(/\u20AC/g,'EUR').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/[\u00A0\u202F]/g,' ').replace(/[^\u0009\u000A\u000D\u0020-\u007E\u00A0-\u00FF]/g,'');
+const xe=v=>lat(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+const x2=n=>(Math.round((+n||0)*100)/100).toFixed(2);
+const tag=(t,v,max)=>{if(v===undefined||v===null||v==='')return'';let s=lat(v).trim();if(max)s=s.slice(0,max);return s?`<${t}>${xe(s)}</${t}>`:''};
+function xmlMissing(e){const m=e.my||{},c=e.cl||{},M=[];
+  if(!m.nome)M.push('il tuo nome');if(!/^\d{11}$/.test(String(m.piva||'').trim()))M.push('la tua partita IVA (11 cifre)');if(!m.cf)M.push('il tuo codice fiscale');if(!m.ind)M.push('il tuo indirizzo');if(!/^\d{5}$/.test(String(m.cap||'').trim()))M.push('il tuo CAP');if(!m.citta)M.push('la tua città');if(!/^[A-Za-z]{2}$/.test(String(m.prov||'').trim()))M.push('la tua provincia (2 lettere)');
+  if(!c.nome)M.push('il nome del cliente');if(!c.cf&&!c.piva)M.push('codice fiscale o partita IVA del cliente');if(!c.ind)M.push('l’indirizzo del cliente');if(!/^\d{5}$/.test(String(c.cap||'').trim()))M.push('il CAP del cliente');if(!c.citta)M.push('la città del cliente');return M}
+function xmlBuild(e,prog){const s=cur.data.s,m=e.my||{},c=e.cl||{},forf=e.forf!==false,sdi=String(c.sdi||'').trim(),pec=sdi.includes('@'),cod=/^[A-Za-z0-9]{7}$/.test(sdi)?sdi.toUpperCase():'0000000';
+  const nat=forf?'N2.2':'',al=forf?'0.00':'22.00',rit=!!e.rit,lines=e.lines||[];
+  const sede=o=>`<Sede>${tag('Indirizzo',o.ind,60)}${tag('CAP',String(o.cap).trim())}${tag('Comune',o.citta,60)}${o.prov?tag('Provincia',String(o.prov).trim().toUpperCase()):''}<Nazione>IT</Nazione></Sede>`;
+  let L='',n=0;for(const r of lines){n++;L+=`<DettaglioLinee><NumeroLinea>${n}</NumeroLinea>${tag('Descrizione',r.d,1000)}<Quantita>${x2(r.q)}</Quantita><PrezzoUnitario>${x2(r.p)}</PrezzoUnitario><PrezzoTotale>${x2(r.q*r.p)}</PrezzoTotale><AliquotaIVA>${al}</AliquotaIVA>${rit?'<Ritenuta>SI</Ritenuta>':''}${nat?'<Natura>'+nat+'</Natura>':''}</DettaglioLinee>`}
+  const bolloLine=e.bollo&&e.bc;if(bolloLine){n++;L+=`<DettaglioLinee><NumeroLinea>${n}</NumeroLinea><Descrizione>Rimborso imposta di bollo</Descrizione><PrezzoUnitario>2.00</PrezzoUnitario><PrezzoTotale>2.00</PrezzoTotale><AliquotaIVA>0.00</AliquotaIVA><Natura>N1</Natura></DettaglioLinee>`}
+  let cassa='';if(e.riv)cassa+=`<DatiCassaPrevidenziale><TipoCassa>TC22</TipoCassa><AlCassa>4.00</AlCassa><ImportoContributoCassa>${x2(e.riv)}</ImportoContributoCassa><ImponibileCassa>${x2(e.imp)}</ImponibileCassa><AliquotaIVA>${al}</AliquotaIVA>${rit?'<Ritenuta>SI</Ritenuta>':''}${nat?'<Natura>'+nat+'</Natura>':''}</DatiCassaPrevidenziale>`;
+  if(e.integr)cassa+=`<DatiCassaPrevidenziale><TipoCassa>${xe(s.cpTC||'TC04')}</TipoCassa><AlCassa>${x2(e.ip)}</AlCassa><ImportoContributoCassa>${x2(e.integr)}</ImportoContributoCassa><ImponibileCassa>${x2(e.imp)}</ImponibileCassa><AliquotaIVA>${al}</AliquotaIVA>${nat?'<Natura>'+nat+'</Natura>':''}</DatiCassaPrevidenziale>`;
+  const base=r2((e.imp||0)+(e.riv||0)+(e.integr||0));
+  let riep=forf?`<DatiRiepilogo><AliquotaIVA>0.00</AliquotaIVA><Natura>N2.2</Natura><ImponibileImporto>${x2(base)}</ImponibileImporto><Imposta>0.00</Imposta><RiferimentoNormativo>Operazione in franchigia da IVA ai sensi dell'art. 1, commi 54-89, L. 190/2014</RiferimentoNormativo></DatiRiepilogo>`
+    :`<DatiRiepilogo><AliquotaIVA>22.00</AliquotaIVA><ImponibileImporto>${x2(base)}</ImponibileImporto><Imposta>${x2(e.iva)}</Imposta><EsigibilitaIVA>I</EsigibilitaIVA></DatiRiepilogo>`;
+  if(bolloLine)riep+=`<DatiRiepilogo><AliquotaIVA>0.00</AliquotaIVA><Natura>N1</Natura><ImponibileImporto>2.00</ImponibileImporto><Imposta>0.00</Imposta><RiferimentoNormativo>Escluso art. 15 DPR 633/1972</RiferimentoNormativo></DatiRiepilogo>`;
+  const caus=[...(e.dic||[]),e.note||''].filter(Boolean);
+  const piva=String(m.piva).trim(),cf=String(m.cf).trim().toUpperCase(),cpiva=String(c.piva||'').trim(),ccf=String(c.cf||'').trim().toUpperCase();
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>
+<p:FatturaElettronica versione="FPR12" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2 http://www.fatturapa.gov.it/export/fatturazione/sdi/fatturapa/v1.2/Schema_del_file_xml_FatturaPA_versione_1.2.xsd">
+<FatturaElettronicaHeader>
+<DatiTrasmissione><IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>${xe(cf)}</IdCodice></IdTrasmittente><ProgressivoInvio>${xe(prog)}</ProgressivoInvio><FormatoTrasmissione>FPR12</FormatoTrasmissione><CodiceDestinatario>${cod}</CodiceDestinatario>${pec?tag('PECDestinatario',sdi,256):''}</DatiTrasmissione>
+<CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>${xe(piva)}</IdCodice></IdFiscaleIVA>${tag('CodiceFiscale',cf)}<Anagrafica>${tag('Denominazione',m.nome,80)}</Anagrafica><RegimeFiscale>${forf?'RF19':'RF01'}</RegimeFiscale></DatiAnagrafici>${sede(m)}</CedentePrestatore>
+<CessionarioCommittente><DatiAnagrafici>${cpiva?'<IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>'+xe(cpiva)+'</IdCodice></IdFiscaleIVA>':''}${ccf?tag('CodiceFiscale',ccf):''}<Anagrafica>${tag('Denominazione',c.nome,80)}</Anagrafica></DatiAnagrafici>${sede(c)}</CessionarioCommittente>
+</FatturaElettronicaHeader>
+<FatturaElettronicaBody>
+<DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa><Data>${xe(e.de)}</Data><Numero>${xe(String(e.n).slice(0,20))}</Numero>${rit?`<DatiRitenuta><TipoRitenuta>RT01</TipoRitenuta><ImportoRitenuta>${x2(e.rit)}</ImportoRitenuta><AliquotaRitenuta>20.00</AliquotaRitenuta><CausalePagamento>A</CausalePagamento></DatiRitenuta>`:''}${e.bollo?'<DatiBollo><BolloVirtuale>SI</BolloVirtuale><ImportoBollo>2.00</ImportoBollo></DatiBollo>':''}${cassa}<ImportoTotaleDocumento>${x2(e.tot)}</ImportoTotaleDocumento>${caus.map(t=>tag('Causale',t,200)).join('')}</DatiGeneraliDocumento></DatiGenerali>
+<DatiBeniServizi>${L}${riep}</DatiBeniServizi>
+<DatiPagamento><CondizioniPagamento>TP02</CondizioniPagamento><DettaglioPagamento><ModalitaPagamento>MP05</ModalitaPagamento>${e.scad?tag('DataScadenzaPagamento',e.scad):''}<ImportoPagamento>${x2(e.rit?e.netto:e.tot)}</ImportoPagamento>${m.iban?tag('IBAN',String(m.iban).replace(/\s/g,'').toUpperCase()):''}</DettaglioPagamento></DatiPagamento>
+</FatturaElettronicaBody>
+</p:FatturaElettronica>
+`;return{xml,name:'IT'+cf+'_'+prog+'.xml'}}
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++){c^=u[i];for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1}return(c^0xFFFFFFFF)>>>0}
+function zipOne(name,text){const en=new TextEncoder(),d=en.encode(text),nm=en.encode(name),crc=crc32(d),lh=new DataView(new ArrayBuffer(30)),cd=new DataView(new ArrayBuffer(46)),end=new DataView(new ArrayBuffer(22));
+  [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,d.length,4],[22,d.length,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,z])=>z===4?lh.setUint32(o,v,true):lh.setUint16(o,v,true));
+  [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,0,2],[14,0x21,2],[16,crc,4],[20,d.length,4],[24,d.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,0,4]].forEach(([o,v,z])=>z===4?cd.setUint32(o,v,true):cd.setUint16(o,v,true));
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,30+nm.length+d.length,4],[20,0,2]].forEach(([o,v,z])=>z===4?end.setUint32(o,v,true):end.setUint16(o,v,true));
+  return new Blob([lh,nm,d,cd,nm,end],{type:'application/zip'})}
+async function invXml(e){const M=xmlMissing(e);if(M.length){await modal('Mancano dei dati','Per la fattura elettronica servono: '+M.join(', ')+'. Completa i tuoi dati in Impostazioni e quelli del cliente in Clienti, poi apri la fattura, premi Modifica e salva.','','Ho capito');return}
+  const s=cur.data.s;let prog=e.xmlProg;if(!prog){s.xmlSeq=(+s.xmlSeq||0)+1;prog=s.xmlSeq.toString(36).toUpperCase().padStart(5,'0');e.xmlProg=prog;save()}
+  const {xml,name}=xmlBuild(e,prog);let ok;
+  if(window.claude&&!window.AndroidBridge)ok=await saveFile(name.replace(/\.xml$/,'.zip'),zipOne(name,xml));else ok=await saveFile(name,xml);
+  if(ok){e.xmlDate=today();save();toast(window.claude&&!window.AndroidBridge?'File pronto: estrai l’XML dallo zip e caricalo su Fatture e Corrispettivi.':'File XML pronto: caricalo su Fatture e Corrispettivi.')}else toast('Download annullato.')}
+
+/* ---- notifiche sul telefono ---- */
+let ntT=null;const hasNotif=()=>!!(window.AndroidBridge&&AndroidBridge.scheduleNotifications);
+function natNotifySoon(){if(!hasNotif())return;clearTimeout(ntT);ntT=setTimeout(natNotify,1500)}
+function natNotify(){if(!hasNotif()||!cur)return;const s=cur.data.s;if(s.notif===false){try{AndroidBridge.scheduleNotifications('[]')}catch(e){}return}
+  const c=makeCalc(cur.data),G=groupDue(allDue(c)),avv=avvDays(),now=Date.now(),out=[],at=(d,hh)=>new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10),hh,0,0).getTime();let k=101;
+  for(const g of G){const op=g.it.filter(x=>!x.done);if(!op.length)continue;const money=g.open.length>0,what=money?'F24 da '+eur(g.tot):op.map(x=>x.t).join(' · ');
+    const a1=at(addDays(g.d,-avv),9),a2=at(g.d,9);
+    if(a1>now)out.push({id:k++,at:a1,title:(money?'Pagamento tra ':'Scadenza tra ')+avvTxt(avv),text:fmtD(g.d)+': '+what+(money?'. Metti da parte i soldi.':'')});
+    if(a2>now)out.push({id:k++,at:a2,title:money?'Oggi si paga l’F24':'Scadenza di oggi',text:what})}
+  const lb=s.lastBk||s.inizioUso||today(),bk=at(addDays(lb,30),18);if(bk>now&&cur.data.e.length)out.push({id:99,at:bk,title:'È ora di fare un backup',text:'Sono passati 30 giorni dall’ultimo backup dei tuoi conti. Apri l’app: Impostazioni → Scarica backup.'});
+  out.sort((a,b)=>a.at-b.at);try{AndroidBridge.scheduleNotifications(JSON.stringify(out.slice(0,60)))}catch(e){}}
+$('#notifChk').onchange=()=>{cur.data.s.notif=$('#notifChk').checked;save();natNotify();toast(cur.data.s.notif?'Notifiche attive.':'Notifiche disattivate.')};
+
+/* ---- promemoria backup ---- */
+function bkDays(){const s=cur.data.s,d=s.lastBk||s.inizioUso;if(!d)return 0;return Math.floor((new Date(today())-new Date(d))/864e5)}
+function bkBanner(){if(!cur||!cur.data.e.length||MODE==='db')return'';const n=bkDays(),never=!cur.data.s.lastBk;if(n<30&&!(never&&n>=7))return'';
+  return`<div class="note" style="border:1.5px solid var(--pend)"><strong>${never?'Non hai ancora fatto un backup':'Ultimo backup '+n+' giorni fa'}</strong><div class="small" style="margin-top:4px">I tuoi dati sono solo su questo telefono: salva una copia su Drive o per email.</div><button class="lnk" data-bk="1" style="padding:0;margin-top:4px">Scarica backup ora</button></div>`}
+$('#warns').addEventListener('click',ev=>{if(ev.target.dataset.bk)$('#bkDl2').click()});
+
+/* ---- avvisi soglia (forfettario) ---- */
+const SOGLIE=[[70000,'Hai incassato più di 70.000 € quest’anno','Ti mancano meno di 15.000 € agli 85.000 €. Sopra quella soglia, dall’anno prossimo esci dal forfettario e passi all’ordinario, con IVA e tasse più alte.'],
+  [80000,'Sei a meno di 5.000 € dalla soglia','Hai superato 80.000 €. Con altri 5.000 € incassati entro il 31 dicembre, dall’anno prossimo esci dal forfettario. Conta la data in cui arrivano i soldi: parlane con un commercialista se sei vicino.'],
+  [85000,'Hai superato 85.000 €','Quest’anno resti nel forfettario, ma dall’anno prossimo passi al regime ordinario: IVA in fattura e tasse calcolate in modo diverso. Organizzati con un commercialista per tempo.'],
+  [100000,'Hai superato 100.000 €','Esci dal forfettario subito: dalla fattura che ti ha fatto superare la soglia devi applicare l’IVA. Contatta un commercialista adesso.']];
+async function sogliaCheck(){if(!cur)return;const s=cur.data.s;if(s.regime==='ord')return;const y=new Date().getFullYear(),o=makeCalc(cur.data).Y(y);if(!o)return;
+  s.sogliaVista=s.sogliaVista||{};const prev=+s.sogliaVista[y]||0;let hit=null;for(const t of SOGLIE)if(o.R0>t[0]&&t[0]>prev)hit=t;if(!hit)return;
+  s.sogliaVista[y]=hit[0];save();await modal(hit[1],hit[2]+' Incassato finora: '+eur0(o.R0)+'.','','Ho capito');$('#mNo').hidden=false}
+function sogliaNote(o){if(!o||cur.data.s.regime==='ord'||o.R0>85000||o.R0<=70000||o.y!==new Date().getFullYear())return'';
+  return`<p class="note" style="border:1.5px solid var(--pend)"><strong>Attenzione alla soglia:</strong> hai incassato ${eur0(o.R0)}, ti mancano ${eur0(85000-o.R0)} agli 85.000 €. Sopra quella cifra, dall’anno prossimo esci dal forfettario.</p>`}
 
 /* ---- salvadanaio ---- */
 const PIG=()=>cur.data.pig||(cur.data.pig=[]);
