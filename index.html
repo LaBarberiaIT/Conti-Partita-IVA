@@ -159,7 +159,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
         <div class="f"><label for="fN">Numero fattura</label><input id="fN" placeholder="es. 1/2026"></div>
         <div class="f"><label for="fC">Cliente</label><input id="fC" list="fCl"><datalist id="fCl"></datalist></div>
         <div class="f"><label for="fDe">Data emissione</label><input id="fDe" type="date"></div>
-        <div class="f"><label class="chk" style="border:0;padding:0;margin-top:26px"><input type="checkbox" id="fPend"><span><strong>Da incassare</strong><br><span class="small mut">Spunta se non ti hanno ancora pagato. Altrimenti risulta incassata nel giorno di emissione.</span></span></label><input id="fDi" type="hidden"></div>
+        <fieldset class="f" style="border:0;padding:0;margin:0 0 14px;grid-column:1/-1"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">Pagamento</legend>
+          <div class="seg" role="radiogroup" id="fSt" style="margin-bottom:8px"><button type="button" data-st="em" aria-pressed="true">Pagata subito</button><button type="button" data-st="data" aria-pressed="false">Altra data</button><button type="button" data-st="pend" aria-pressed="false">Da incassare</button></div>
+          <div id="fDiW" hidden><label for="fDi">Data dell’incasso</label><input id="fDi" type="date"></div>
+          <div class="hint" id="fStH">Pagata subito: risulta incassata nel giorno di emissione.</div></fieldset>
         <div class="f"><label for="fI">Compenso (€)</label><input id="fI" type="number" inputmode="decimal" min="0" step="0.01"></div>
         <div class="f"><label for="fBc">Marca da bollo 2 €</label><select id="fBc"><option value="1">Addebitata al cliente</option><option value="0">A mio carico</option></select><div class="hint">Si applica sopra 77,47 €.</div></div>
       </div>
@@ -645,15 +648,18 @@ $('#fS').addEventListener('submit',async ev=>{ev.preventDefault();const amt=r2($
     catch(er){toast('Non sono riuscito a salvare la foto: la spesa la salvo senza.')}finally{$('#xSave').disabled=false}}
   if(editS){const i=L.findIndex(x=>x.id===editS);L[i]={...L[i],...e}}else L.push({id:rnd(),...e});save();resetS();toast(e.img?'Spesa e scontrino salvati.':'Spesa salvata.');render()});
 function fCalc(){const s=cur.data.s,imp=r2($('#fI').value),riv=s.cassa==='gs'&&s.rivalsa?r2(imp*.04):0,bollo=imp+riv>77.47?2:0,bc=$('#fBc').value==='1';return{imp,riv,bollo,bc,tot:imp+riv+(bc?bollo:0)}}
-function fPrev(){if(!cur)return;const f=fCalc(),ini=cur.data.s.inizio,de=$('#fDe').value,di=$('#fPend').checked?'':($('#fDi').value||de),pre=ini&&((de&&de<ini)||(di&&di<ini));$('#fTot').innerHTML=(pre?`<span class="warn"><strong>La data è prima dell\u2019apertura della partita IVA (${fmtD(ini)})</strong>: questa fattura non entrerà nei calcoli. Controlla la data o la data di apertura in Impostazioni.</span><br>`:'')+`Totale fattura <strong>${eur(f.tot)}</strong>`+(f.riv?` · rivalsa INPS ${eur(f.riv)}`:'')+(f.bollo?` · bollo 2 €${f.bc?' addebitato':' a tuo carico'}`:'')+'<br><span class="small mut">Senza IVA: operazione in regime forfettario.</span>'}
-['#fI','#fBc','#fDe','#fPend'].forEach(i=>$(i).addEventListener('input',fPrev));
-$('#fDe').addEventListener('change',()=>{if(!editF)$('#fDi').value=''});
-function resetF(){editF=null;$('#fF').reset();$('#fDi').value='';$('#fPend').checked=false;$('#fDe').value=today();if(cur){$('#fN').value=nextNum(yOf(today()));$('#fCl').innerHTML=CL().map(c=>`<option value="${esc(c.nome)}">`).join('')}if(cur)$('#fBc').value=cur.data.s.bcDef===false?'0':'1';$('#fCancel').hidden=true;$('#fSave').textContent='Salva fattura';fPrev()}
+let fSt='em';function setSt(v){fSt=v;$$('#fSt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===v));$('#fDiW').hidden=v!=='data';
+  $('#fStH').textContent=v==='em'?'Pagata subito: risulta incassata nel giorno di emissione.':v==='data'?'Nel forfettario conta il giorno in cui arrivano i soldi.':'Quando ti pagano, premi \u201cIncassata\u201d sulla fattura.';if(v==='data'&&!$('#fDi').value)$('#fDi').value=$('#fDe').value||today();fPrev()}
+$('#fSt').onclick=ev=>{const b=ev.target.closest('[data-st]');if(b)setSt(b.dataset.st)};
+const fDiVal=()=>fSt==='pend'?'':fSt==='data'?($('#fDi').value||$('#fDe').value):$('#fDe').value;
+function fPrev(){if(!cur)return;const f=fCalc(),ini=cur.data.s.inizio,de=$('#fDe').value,di=fDiVal(),pre=ini&&((de&&de<ini)||(di&&di<ini));$('#fTot').innerHTML=(pre?`<span class="warn"><strong>La data è prima dell\u2019apertura della partita IVA (${fmtD(ini)})</strong>: questa fattura non entrerà nei calcoli. Controlla la data o la data di apertura in Impostazioni.</span><br>`:'')+`Totale fattura <strong>${eur(f.tot)}</strong>`+(f.riv?` · rivalsa INPS ${eur(f.riv)}`:'')+(f.bollo?` · bollo 2 €${f.bc?' addebitato':' a tuo carico'}`:'')+'<br><span class="small mut">Senza IVA: operazione in regime forfettario.</span>'}
+['#fI','#fBc','#fDe','#fDi'].forEach(i=>$(i).addEventListener('input',fPrev));
+function resetF(){editF=null;$('#fF').reset();$('#fDi').value='';$('#fDe').value=today();setSt('em');if(cur){$('#fN').value=nextNum(yOf(today()));$('#fCl').innerHTML=CL().map(c=>`<option value="${esc(c.nome)}">`).join('')}if(cur)$('#fBc').value=cur.data.s.bcDef===false?'0':'1';$('#fCancel').hidden=true;$('#fSave').textContent='Salva fattura';fPrev()}
 function resetU(){editU=null;$('#fU').reset();$('#uD').value=today();$('#uCancel').hidden=true;$('#uSave').textContent='Salva uscita'}
 $('#fCancel').onclick=resetF;$('#uCancel').onclick=resetU;
 $('#fF').addEventListener('submit',ev=>{ev.preventDefault();const f=fCalc();
   if(!f.imp||!$('#fDe').value){toast('Servono data di emissione e compenso.');return}
-  const diV=$('#fPend').checked?'':($('#fDi').value&&$('#fDi').value>=$('#fDe').value?$('#fDi').value:$('#fDe').value);
+  const diV=fDiVal();if(diV&&diV<$('#fDe').value){toast('L\u2019incasso non può essere prima dell\u2019emissione.');return}
   const cl=CL().find(c=>c.nome===$('#fC').value.trim());const e={t:'f',n:$('#fN').value.trim(),cli:$('#fC').value.trim(),cid:cl?cl.id:undefined,de:$('#fDe').value,di:diV,imp:f.imp,riv:f.riv,bollo:f.bollo,bc:f.bc};
   const L=cur.data.e;if(editF){const i=L.findIndex(x=>x.id===editF);L[i]={...L[i],...e}}else L.push({id:rnd(),...e});
   save();resetF();afterInvoice(e);render()});
@@ -734,7 +740,7 @@ const listClick=ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;co
   if(b.dataset.a==='ed'&&view==='lst')$('.tabs [data-v=mov]').click();
   if(b.dataset.a==='inc'){markInc(e);return}
   if(b.dataset.a==='del'){L.splice(i,1);save();render();toast('Movimento eliminato.',()=>{L.splice(i,0,e);save();render()})}
-  if(b.dataset.a==='ed'){if(e.t==='f'){setMode('f');editF=e.id;$('#fN').value=e.n||'';$('#fC').value=e.cli||'';$('#fDe').value=e.de||'';$('#fDi').value=e.di||'';$('#fPend').checked=!e.di;$('#fI').value=e.imp;$('#fBc').value=e.bc?'1':'0';$('#fCancel').hidden=false;$('#fSave').textContent='Aggiorna fattura';fPrev()}
+  if(b.dataset.a==='ed'){if(e.t==='f'){setMode('f');editF=e.id;$('#fN').value=e.n||'';$('#fC').value=e.cli||'';$('#fDe').value=e.de||'';$('#fDi').value=e.di||'';setSt(!e.di?'pend':e.di===e.de?'em':'data');$('#fI').value=e.imp;$('#fBc').value=e.bc?'1':'0';$('#fCancel').hidden=false;$('#fSave').textContent='Aggiorna fattura';fPrev()}
     else if(e.ut==='spesa'){setMode('s');editS=e.id;$('#xD').value=e.d;$('#xA').value=e.amt;$('#xC').value=e.cat||'altro';$('#xF').value=e.forn||'';$('#xDesc').value=e.desc||'';$('#xCancel').hidden=false;$('#xSave').textContent='Aggiorna spesa'}
     else{setMode('u');editU=e.id;$('#uT').value=e.ut;$('#uD').value=e.d;$('#uA').value=e.amt;$('#uDesc').value=e.desc||'';$('#uCancel').hidden=false;$('#uSave').textContent='Aggiorna uscita'}window.scrollTo({top:0,behavior:'smooth'})}};
 $('#list').onclick=listClick;$('#lst').onclick=listClick;
