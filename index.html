@@ -889,7 +889,7 @@ function fatPreview(e){fatShow(true);const m=e.my||{},c=e.cl||{},rowsH=(e.lines|
   $('#pvInc').hidden=!!e.di;$('#pvInc').onclick=async()=>{await markInc(e);fatPreview(e)};$('#pvEd').onclick=()=>goFat(e.id);$('#pvPdf').onclick=()=>invPdf(e)}
 async function invPdf(e){const b=$('#pvPdf');b.disabled=true;b.textContent='Preparo il PDF…';
   try{await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),m=e.my||{},c=e.cl||{},W=210,L=18,R=W-18;let y=20;
-    const T=(t,x,yy,o)=>doc.text(String(t),x,yy,o),money=n=>r2(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+    const T=(t,x,yy,o)=>doc.text(Array.isArray(t)?t:String(t),x,yy,o),money=n=>r2(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
     doc.setFont('helvetica','bold');doc.setFontSize(13);T(m.nome||'',L,y);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
     const sl=[m.ind,[m.cap,m.citta,m.prov?'('+m.prov+')':''].filter(Boolean).join(' '),[m.piva?'P.IVA '+m.piva:'',m.cf?'CF '+m.cf:''].filter(Boolean).join('  '),m.mail].filter(Boolean);sl.forEach((t,i)=>T(t,L,y+6+i*4.6));
     const cx=118;doc.setFontSize(8.5);doc.setTextColor(110);T('Cliente',cx,y);doc.setTextColor(0);doc.setFontSize(10.5);doc.setFont('helvetica','bold');T(c.nome||e.cli||'',cx,y+5.5);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
