@@ -12,7 +12,7 @@ IDEA: il libro dei conti tascabile: una cifra che conta, scritta in grande
 PICTURE: campo menta con "ti resta in tasca" enorme, accanto la soglia degli 85.000
 COLOUR and TYPE: bianco e nero + un campo menta #b8f5d0; Space Grotesk 700 + Inter
 LAYOUT: barra conto, schede, prima schermata metà campo menta e metà cifre */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f1f1f1);--mut:light-dark(#5a5a5a,#a5a5a5);--line:light-dark(#e2e2e2,#2b2b2b);--card:light-dark(#f5f5f4,#161616);--field:light-dark(#b8f5d0,#123222);--fink:light-dark(#0b0b0b,#b8f5d0);--warn:light-dark(#b42318,#ff9b8f);--btn:light-dark(#0b0b0b,#b8f5d0);--btnk:light-dark(#fff,#0b0b0b)}
+:root{color-scheme:light dark;--in:light-dark(#15803d,#4ade80);--out:light-dark(#c62828,#ff7a7a);--pend:light-dark(#1d4ed8,#86a8ff);--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f1f1f1);--mut:light-dark(#5a5a5a,#a5a5a5);--line:light-dark(#e2e2e2,#2b2b2b);--card:light-dark(#f5f5f4,#161616);--field:light-dark(#b8f5d0,#123222);--fink:light-dark(#0b0b0b,#b8f5d0);--warn:light-dark(#b42318,#ff9b8f);--btn:light-dark(#0b0b0b,#b8f5d0);--btnk:light-dark(#fff,#0b0b0b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -97,11 +97,11 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
 .bars>.bm{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;text-align:center;border:0;background:none;padding:2px 0;min-height:0;border-radius:6px;color:inherit;font:inherit;cursor:pointer}.bars>.bm[aria-pressed=true]{background:var(--card);outline:1.5px solid var(--ink)}
 .lgd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.lgd button{min-height:40px;padding:0 14px;font-size:14px}.lgd .lg{margin:0 6px 0 0}
 #mDet{margin-top:12px}
-.bars span{display:block;background:var(--ink);border-radius:4px 4px 0 0;min-height:2px}.bars small{font-size:12px;color:var(--mut)}
+.bars span{display:block;background:var(--in);border-radius:4px 4px 0 0;min-height:2px}.bars small{font-size:12px;color:var(--mut)}
 .bars>.bm>small:first-child{white-space:nowrap;font-size:11px}@media(max-width:520px){.bars>.bm>small:first-child{visibility:hidden}}
-.bars .pr{display:flex;align-items:flex-end;gap:2px;height:150px!important}.bars .pr span{flex:1}.bars span.sp,.lg.sp{background:#2bb673}
-.lg{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--ink);vertical-align:-1px;margin:0 4px 0 10px}.lg:first-child{margin-left:0}
-.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-bottom:12px}.cat .m{grid-column:1/-1;height:8px;border-radius:4px;background:var(--card)}.cat .m i{display:block;height:100%;border-radius:4px;background:#2bb673}
+.bars .pr{display:flex;align-items:flex-end;gap:2px;height:150px!important}.bars .pr span{flex:1}.bars span.sp,.lg.sp{background:var(--out)}.lg.pd{background:var(--pend)}.c-in{color:var(--in)}.c-out{color:var(--out)}.c-pend{color:var(--pend)}.chip.pend{background:transparent;color:var(--pend);border-color:var(--pend)}.chip.ok{background:transparent!important;color:var(--in)!important;border:1px solid var(--in)!important}
+.lg{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--in);vertical-align:-1px;margin:0 4px 0 10px}.lg:first-child{margin-left:0}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-bottom:12px}.cat .m{grid-column:1/-1;height:8px;border-radius:4px;background:var(--card)}.cat .m i{display:block;height:100%;border-radius:4px;background:var(--out)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.hero .fieldA{min-height:0}}
 </style>
@@ -123,7 +123,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <div id="pigBox" style="margin-bottom:28px"></div>
     <div class="cols">
       <div><h2>Entrate e spese mese per mese</h2><p class="mut small" style="margin:6px 0 0" id="projTxt"></p>
-        <div class="lgd"><button type="button" data-goflt="f"><span class="lg"></span>Entrate ›</button><button type="button" data-goflt="spesa"><span class="lg sp"></span>Spese ›</button><button type="button" data-goflt="pend" id="lgPend">Da incassare ›</button></div><p class="hint" style="margin:6px 0 0">Tocca un mese per vederne i movimenti.</p><div class="bars" id="bars"></div><div id="mDet"></div></div>
+        <div class="lgd"><button type="button" data-goflt="f"><span class="lg"></span>Entrate ›</button><button type="button" data-goflt="spesa"><span class="lg sp"></span>Spese ›</button><button type="button" data-goflt="pend" id="lgPend"><span class="lg pd"></span><span id="lgPendT">Da incassare ›</span></button></div><p class="hint" style="margin:6px 0 0">Tocca un mese per vederne i movimenti.</p><div class="bars" id="bars"></div><div id="mDet"></div></div>
       <div><h2>Simula un nuovo incasso</h2>
         <div class="f" style="margin-top:14px"><label for="simIn">Se incasso ancora (€)</label><input id="simIn" type="number" inputmode="decimal" min="0" step="50" placeholder="Scrivi un importo, es. 500"></div>
         <p id="simOut" style="font-size:18px;margin:0"></p></div>
@@ -610,8 +610,8 @@ function renderPan(c){const d=cur.data,s=d.s,o=c.Y(selY),W=$('#warns');let w='';
   const pct=Math.min(100,o.R0/100000*100);$('#sBar').style.width=pct+'%';$('#sTxt').textContent=eur0(o.R0)+' su 85.000 €';
   $('#sNote').textContent=o.R0<=85000?'Ti mancano '+eur0(85000-o.R0)+' alla soglia. La linea rossa segna 85.000 €; la barra piena è 100.000 €.':'Oltre la soglia: leggi l’avviso qui sotto.';
   let daI=0;for(const e of d.e)if(e.t==='f'&&!e.di&&e.de&&yOf(e.de)<=selY)daI+=ricF(e);
-  $('#kv').innerHTML=[['Imposta sostitutiva ('+o.al+'%)',o.I],['Contributi '+CN[s.cassa],o.C.tot],['Spese registrate',o.sp,'spesa'],['Fatture ancora da incassare',daI,'pend']].map(([a,b,g])=>g?`<button type="button" class="lnk" data-goflt="${g}" style="padding:0;text-align:left;min-height:0">${esc(a)} ›</button><span class="num r nw">${eur0(b)}</span>`:`<span>${esc(a)}</span><span class="num r nw">${eur0(b)}</span>`).join('');
-  {let n=0;for(const e of d.e)if(e.t==='f'&&!e.di)n++;$('#lgPend').textContent='Da incassare'+(n?' ('+n+')':'')+' ›'}
+  $('#kv').innerHTML=[['Imposta sostitutiva ('+o.al+'%)',o.I],['Contributi '+CN[s.cassa],o.C.tot],['Spese registrate',o.sp,'spesa'],['Fatture ancora da incassare',daI,'pend']].map(([a,b,g])=>g?`<button type="button" class="lnk" data-goflt="${g}" style="padding:0;text-align:left;min-height:0">${esc(a)} ›</button><span class="num r nw ${g==='pend'?'c-pend':'c-out'}">${eur0(b)}</span>`:`<span>${esc(a)}</span><span class="num r nw">${eur0(b)}</span>`).join('');
+  {let n=0;for(const e of d.e)if(e.t==='f'&&!e.di)n++;$('#lgPendT').textContent='Da incassare'+(n?' ('+n+')':'')+' ›'}
   // barre mensili
   const mm=Array(12).fill(0),ms=Array(12).fill(0),bc={};let tasse=0;
   for(const e of d.e){if(e.t==='f'&&e.di&&yOf(e.di)===selY)mm[mOf(e.di)-1]+=ricF(e);
@@ -621,7 +621,7 @@ function renderPan(c){const d=cur.data,s=d.s,o=c.Y(selY),W=$('#warns');let w='';
   const cl=Object.entries(bc).sort((a,b)=>b[1]-a[1]),cmx=cl.length?cl[0][1]:1;
   $('#catTxt').textContent=o.sp?`Hai speso ${eur0(o.sp)} nel ${selY}, il ${o.R0?Math.round(o.sp/o.R0*100):0}% di quanto hai incassato.`:'';
   $('#cats').innerHTML=cl.length?cl.map(([c,v])=>`<div class="cat"><span>${esc(catN(c))}</span><span class="r nw num">${eur0(v)}</span><div class="m"><i style="width:${v/cmx*100}%"></i></div></div>`).join(''):'<p class="empty small" style="margin:0">Nessuna spesa registrata. Aggiungila da Movimenti → Spesa.</p>';
-  $('#cash').innerHTML=[['Entrate incassate',o.R0],['− Spese',o.sp],['− Tasse e contributi già pagati',tasse],['− Bolli sulle fatture',o.bol]].map(([a,b])=>`<span>${a}</span><span class="r nw">${eur(b)}</span>`).join('')+`<span><strong>= Soldi rimasti finora</strong></span><span class="num r nw">${eur0(o.R0-o.sp-tasse-o.bol)}</span><span class="small mut" style="grid-column:1/-1">Il numero grande in alto toglie invece tutte le tasse e i contributi che maturano sull'anno, anche quelli da pagare dopo.</span>`;
+  $('#cash').innerHTML=[['Entrate incassate',o.R0,'c-in'],['− Spese',o.sp,'c-out'],['− Tasse e contributi già pagati',tasse,'c-out'],['− Bolli sulle fatture',o.bol,'c-out']].map(([a,b,k])=>`<span>${a}</span><span class="r nw ${k}">${eur(b)}</span>`).join('')+`<span><strong>= Soldi rimasti finora</strong></span><span class="num r nw">${eur0(o.R0-o.sp-tasse-o.bol)}</span><span class="small mut" style="grid-column:1/-1">Il numero grande in alto toglie invece tutte le tasse e i contributi che maturano sull'anno, anche quelli da pagare dopo.</span>`;
   const now=new Date(),cy=now.getFullYear();let pj='';
   if(selY===cy&&o.R0>0){const st=selY===c.sy?new Date(s.inizio):new Date(cy,0,1),el=(now-st)/864e5,tot=(new Date(cy,11,31)-st)/864e5+1;
     if(el>20){const p=o.R0/el*tot;pj=`A questo ritmo chiudi il ${cy} con circa ${eur0(p)} incassati${p>85000?': sopra la soglia di 85.000 €':''}.`}}
@@ -680,12 +680,12 @@ function renderMov(){$('#movY').textContent=selY;const q=$('#q').value.trim().to
   .filter(e=>!flt||kindOf(e)===flt).filter(e=>movM===null||mOf(e.t==='f'?(e.di||e.de):e.d)-1===movM&&yOf(e.t==='f'?(e.di||e.de):e.d)===selY)
   .filter(e=>!q||[e.n,e.cli,e.desc,e.forn,UT[e.ut],e.ut==='spesa'?catN(e.cat):''].join(' ').toLowerCase().includes(q)).sort((a,b)=>((b.t==='f'?b.di||b.de:b.d)>(a.t==='f'?a.di||a.de:a.d)?1:-1));
   let ti=0,ts=0,tt=0;for(const e of L){if(e.t==='f'){if(yOf(e.di)===selY)ti+=ricF(e)}else if(e.ut==='spesa')ts+=+e.amt||0;else tt+=+e.amt||0}
-  $('#movTot').innerHTML=(movM!==null?`<strong>Solo ${MESI_L[movM]} ${selY}</strong> · <button class="lnk" id="allM" style="padding:0;min-height:0">mostra tutto l\u2019anno</button><br>`:'')+`Incassato <strong>${eur(ti)}</strong> · Spese <strong>${eur(ts)}</strong> · Tasse pagate <strong>${eur(tt)}</strong>`;
+  $('#movTot').innerHTML=(movM!==null?`<strong>Solo ${MESI_L[movM]} ${selY}</strong> · <button class="lnk" id="allM" style="padding:0;min-height:0">mostra tutto l\u2019anno</button><br>`:'')+`<span class="c-in">Incassato <strong>${eur(ti)}</strong></span> · <span class="c-out">Spese <strong>${eur(ts)}</strong></span> · <span class="c-out">Tasse pagate <strong>${eur(tt)}</strong></span>`;
   if(!L.length){$('#list').innerHTML=`<div class="empty"><p style="margin-top:0">Nessun movimento${flt?' di questo tipo':''} nel ${selY}.</p><p class="small mut" style="margin-bottom:0">Aggiungi un'entrata o una spesa dal modulo, oppure prova l'app con i dati di esempio dalle Impostazioni.</p></div>`;return}
   $('#list').innerHTML=L.map(rowH).join('')}
-const rowH=e=>e.t==='f'?`<div class="entry"><div><strong>${e.sum?'Incassi precedenti (totale)':'Fattura '+esc(e.n||'senza numero')}</strong> <span class="mut">${esc(e.cli)}</span><div class="small mut">Emessa ${fmtD(e.de)} · ${e.di?'<span class="chip ok">incassata '+fmtD(e.di)+'</span>':'<span class="chip">da incassare</span>'}</div></div><div class="num r nw" style="font-size:18px">${eur(ricF(e))}</div><div class="acts">${e.di?'':`<button class="lnk" data-a="inc" data-id="${esc(e.id)}">Incassata</button>`}${e.lines?`<button class="lnk" data-a="vedi" data-id="${esc(e.id)}">Vedi fattura</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
-  :e.ut==='spesa'?`<div class="entry"><div><strong>${esc(e.desc||catN(e.cat))}</strong> <span class="mut">${esc(e.forn)}</span><div class="small mut">${fmtD(e.d)} · <span class="chip">${esc(catN(e.cat))}</span></div></div><div class="num r nw" style="font-size:18px">−${eur(e.amt)}</div><div class="acts">${e.img?`<button class="lnk" data-a="img" data-id="${esc(e.id)}">Scontrino</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
-  :`<div class="entry"><div><strong>${esc(UT[e.ut])}</strong> <span class="mut">${esc(e.desc)}</span><div class="small mut">${fmtD(e.d)}</div></div><div class="num r nw" style="font-size:18px">−${eur(e.amt)}</div><div class="acts"><button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`;
+const rowH=e=>e.t==='f'?`<div class="entry"><div><strong>${e.sum?'Incassi precedenti (totale)':'Fattura '+esc(e.n||'senza numero')}</strong> <span class="mut">${esc(e.cli)}</span><div class="small mut">Emessa ${fmtD(e.de)} · ${e.di?'<span class="chip ok">incassata '+fmtD(e.di)+'</span>':'<span class="chip pend">da incassare</span>'}</div></div><div class="num r nw ${e.di?'c-in':'c-pend'}" style="font-size:18px">${e.di?'+':''}${eur(ricF(e))}</div><div class="acts">${e.di?'':`<button class="lnk" data-a="inc" data-id="${esc(e.id)}">Incassata</button>`}${e.lines?`<button class="lnk" data-a="vedi" data-id="${esc(e.id)}">Vedi fattura</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
+  :e.ut==='spesa'?`<div class="entry"><div><strong>${esc(e.desc||catN(e.cat))}</strong> <span class="mut">${esc(e.forn)}</span><div class="small mut">${fmtD(e.d)} · <span class="chip">${esc(catN(e.cat))}</span></div></div><div class="num r nw c-out" style="font-size:18px">−${eur(e.amt)}</div><div class="acts">${e.img?`<button class="lnk" data-a="img" data-id="${esc(e.id)}">Scontrino</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
+  :`<div class="entry"><div><strong>${esc(UT[e.ut])}</strong> <span class="mut">${esc(e.desc)}</span><div class="small mut">${fmtD(e.d)}</div></div><div class="num r nw c-out" style="font-size:18px">−${eur(e.amt)}</div><div class="acts"><button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`;
 $('#q').oninput=renderMov;
 $('#movTot').onclick=ev=>{if(ev.target.id==='allM'){movM=null;renderMov()}};
 const MESI_L=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -704,7 +704,7 @@ function renderLst(){if(lstK==='pend')return renderPend();const isF=lstK==='f',q
   L.sort((a,b)=>dt(b)>dt(a)?1:dt(b)<dt(a)?-1:0);
   const val=e=>isF?ricF(e):+e.amt||0,tot=L.reduce((s,e)=>s+val(e),0);
   const pend=isF?cur.data.e.filter(e=>e.t==='f'&&!e.di&&e.de&&yOf(e.de)<=selY).filter(e=>!q||norm([e.n,e.cli].join(' ')).includes(q)):[];
-  $('#lH').textContent=(isF?'Entrate ':'Spese ')+selY;$('#lTot').textContent=(isF?'':'−')+eur0(tot);
+  $('#lH').textContent=(isF?'Entrate ':'Spese ')+selY;$('#lTot').textContent=(isF?'+':'−')+eur0(tot);$('#lTot').className='num big '+(isF?'c-in':'c-out');
   $('#lSub').textContent=L.length+(isF?(L.length===1?' fattura incassata':' fatture incassate'):(L.length===1?' spesa':' spese'))+(isF&&pend.length?' · '+pend.length+' da incassare':'');
   $('#lAdd').textContent=isF?'+ Crea fattura':'+ Nuova spesa';
   $('#lMon').innerHTML=lstM!==null?`<span class="chip">Solo ${MESI_L[lstM]}</span> <button class="lnk" id="lAll" style="padding:0 4px;min-height:0">mostra tutto l\u2019anno</button>`:'';
@@ -712,7 +712,7 @@ function renderLst(){if(lstK==='pend')return renderPend();const isF=lstK==='f',q
   if(pend.length&&lstM===null)html+=`<p class="note" style="margin-top:14px">Hai ${pend.length} ${pend.length===1?'fattura':'fatture'} da incassare per ${eur0(pend.reduce((s,e)=>s+ricF(e),0))}. <button class="lnk" data-goflt="pend" style="padding:0;min-height:0">Vedi da incassare ›</button></p>`;
   const by={};for(const e of L){const m=mOf(dt(e))-1;(by[m]=by[m]||[]).push(e)}
   for(const m of Object.keys(by).map(Number).sort((a,b)=>b-a)){const s=by[m].reduce((t,e)=>t+val(e),0);
-    html+=`<h3 style="margin:22px 0 0;display:flex;justify-content:space-between;gap:10px"><span>${MESI_L[m][0].toUpperCase()+MESI_L[m].slice(1)}</span><span class="nw">${isF?'':'−'}${eur0(s)}</span></h3>`+by[m].map(rowH).join('')}
+    html+=`<h3 style="margin:22px 0 0;display:flex;justify-content:space-between;gap:10px"><span>${MESI_L[m][0].toUpperCase()+MESI_L[m].slice(1)}</span><span class="nw ${isF?'c-in':'c-out'}">${isF?'+':'−'}${eur0(s)}</span></h3>`+by[m].map(rowH).join('')}
   $('#lst').innerHTML=html||`<div class="empty" style="margin-top:14px"><p style="margin:0">${isF?'Nessuna entrata incassata':'Nessuna spesa'}${lstM!==null?' in '+MESI_L[lstM]:''} nel ${selY}.</p></div>`}
 async function afterInvoice(e){const s=cur.data.s,dt=e.di||e.de,y=yOf(dt);
   if(flt&&flt!=='f'){flt='';$$('#flt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===''))}
@@ -723,7 +723,7 @@ async function afterInvoice(e){const s=cur.data.s,dt=e.di||e.de,y=yOf(dt);
 function renderPend(){const q=norm($('#lQ').value.trim());$('#lCat').hidden=true;$('#lMon').innerHTML='';
   let L=cur.data.e.filter(e=>e.t==='f'&&!e.di);if(q)L=L.filter(e=>norm([e.n,e.cli].join(' ')).includes(q));L.sort((a,b)=>a.de<b.de?-1:1);
   const tot=L.reduce((s,e)=>s+ricF(e),0),old=L.filter(e=>e.de<addDays(today(),-30));
-  $('#lH').textContent='Da incassare';$('#lTot').textContent=eur0(tot);$('#lAdd').textContent='+ Crea fattura';
+  $('#lH').textContent='Da incassare';$('#lTot').textContent=eur0(tot);$('#lTot').className='num big c-pend';$('#lAdd').textContent='+ Crea fattura';
   $('#lSub').textContent=L.length?L.length+(L.length===1?' fattura emessa e non ancora pagata':' fatture emesse e non ancora pagate')+(old.length?' · '+old.length+' da più di 30 giorni':''):'';
   $('#lst').innerHTML=L.length?(old.length?`<h3 style="margin:18px 0 0" class="warn">Da più di 30 giorni · ${eur0(old.reduce((s,e)=>s+ricF(e),0))}</h3>`+old.map(rowH).join(''):'')+
     (L.length>old.length?`<h3 style="margin:22px 0 0">Recenti</h3>`+L.filter(e=>!old.includes(e)).map(rowH).join(''):'')+'<p class="hint" style="margin-top:14px">Quando ti pagano tocca “Incassata” e scegli la data: la fattura passa nelle entrate di quel mese.</p>'
@@ -734,7 +734,7 @@ $('#v-pan').addEventListener('click',ev=>{const g=ev.target.closest('[data-goflt
   const b=ev.target.closest('.bm');if(b){const m=+b.dataset.m;selM=selM===m?null:m;renderPan(makeCalc(cur.data));return}
   const d=ev.target.closest('[data-gom]');if(d){if(d.dataset.f)goList(d.dataset.f,+d.dataset.gom);else goMov('',+d.dataset.gom)}});
 function mDet(mm,ms){const el=$('#mDet');if(selM===null){el.innerHTML='';return}const m=selM;
-  el.innerHTML=`<div class="note"><strong>${MESI_L[m][0].toUpperCase()+MESI_L[m].slice(1)} ${selY}</strong><div class="kv" style="margin-top:8px;font-size:15px"><span>Entrate</span><span class="r nw">${eur(mm[m])}</span><span>Spese</span><span class="r nw">${eur(ms[m])}</span><span><strong>Differenza</strong></span><span class="r nw"><strong>${eur(mm[m]-ms[m])}</strong></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" data-gom="${m}" data-f="f">Entrate del mese</button><button type="button" data-gom="${m}" data-f="spesa">Spese del mese</button><button type="button" data-gom="${m}" data-f="">Tutti i movimenti</button></div></div>`}
+  el.innerHTML=`<div class="note"><strong>${MESI_L[m][0].toUpperCase()+MESI_L[m].slice(1)} ${selY}</strong><div class="kv" style="margin-top:8px;font-size:15px"><span>Entrate</span><span class="r nw c-in">${eur(mm[m])}</span><span>Spese</span><span class="r nw c-out">${eur(ms[m])}</span><span><strong>Differenza</strong></span><span class="r nw"><strong>${eur(mm[m]-ms[m])}</strong></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" data-gom="${m}" data-f="f">Entrate del mese</button><button type="button" data-gom="${m}" data-f="spesa">Spese del mese</button><button type="button" data-gom="${m}" data-f="">Tutti i movimenti</button></div></div>`}
 async function markInc(e){const s=cur.data.s,def=today()<e.de?e.de:today();
   const ok=await modal('Quando ti hanno pagato?','Fattura '+(e.n||'senza numero')+(e.cli?' · '+e.cli:'')+' · '+eur(ricF(e))+'. Nel forfettario conta la data in cui arrivano i soldi.',`<label for="mDi">Data di incasso</label><input id="mDi" type="date" value="${def}" min="${esc(e.de)}"><p class="hint" id="mDiH"></p>`,'Segna incassata');
   if(!ok)return;const di=($('#mDi').value||def);if(di<e.de){toast('L\u2019incasso non può essere prima dell\u2019emissione.');return}
@@ -830,7 +830,7 @@ $('#sample').onclick=async()=>{if(cur.data.e.length&&!await modal('Aggiungere da
   for(let m=1;m<=cm;m++){const de=y+'-'+pad(m)+'-05',di=m<cm?y+'-'+pad(m)+'-25':'',imp=am[m-1],riv=s.cassa==='gs'&&s.rivalsa?r2(imp*.04):0;
     cur.data.e.push({id:rnd(),t:'f',n:m+'/'+y,cli:'Cliente esempio '+'ABC'[m%3],de,di,imp,riv,bollo:2,bc:true,ex:true})}
   const sx=[['attr',890,'Computer portatile (esempio)','MediaWorld',2],['soft',12.99,'Abbonamento software (esempio)','Canva',0],['tel',9.99,'Ricarica telefono (esempio)','Iliad',0],['trasp',60,'Benzina (esempio)','Eni',0],['form',35,'Libro di formazione (esempio)','Feltrinelli',4],['pubb',80,'Sponsorizzata social (esempio)','Meta',6],['prof',300,'Commercialista (esempio)','Studio Rossi',3]];
-  for(const[cat,amt,desc,forn,mo]of sx){const ms=mo?[mo]:Array.from({length:cm},(_,i)=>i+1);for(const m of ms)if(m<=cm)cur.data.e.push({id:rnd(),ex:true,t:'u',ut:'spesa',cat,amt,desc,forn,d:y+'-'+pad(m)+'-12'})}
+  for(const[cat,amt,desc,forn,mo]of sx){const ms=mo?[mo]:Array.from({length:cm},(_,i)=>i+1);for(const m of ms)if(m<=cm)cur.data.e.push({id:rnd(),ex:true,t:'u',ut:'spesa',cat,amt,desc,forn,d:(y+'-'+pad(m)+'-12')>today()?today():y+'-'+pad(m)+'-12'})}
   save();fillSettings();render();toast('Dati di esempio aggiunti.')};
 $('#delAcc').onclick=async()=>{if(!await modal('Cancellare tutti i dati?','Fatture, spese, clienti, foto e impostazioni spariscono da questo telefono. Se non hai un backup non si possono recuperare.','<label for="mWipe">Per confermare scrivi CANCELLA</label><input id="mWipe" autocomplete="off">','Cancella tutto'))return;
   if($('#mWipe').value.trim().toUpperCase()!=='CANCELLA'){toast('Non hai scritto CANCELLA: non ho toccato niente.');return}await chain;await wipeAll();toast('Dati cancellati.')};
