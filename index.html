@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conti Partita IVA</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b8f5d0">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Conti P.IVA">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: preciso e calmo, il quaderno di un buon commercialista
+IDEA: il libro dei conti tascabile: una cifra che conta, scritta in grande
+PICTURE: campo menta con "ti resta in tasca" enorme, accanto la soglia degli 85.000
+COLOUR and TYPE: bianco e nero + un campo menta #b8f5d0; Space Grotesk 700 + Inter
+LAYOUT: barra conto, schede, prima schermata metà campo menta e metà cifre */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f1f1f1);--mut:light-dark(#5a5a5a,#a5a5a5);--line:light-dark(#e2e2e2,#2b2b2b);--card:light-dark(#f5f5f4,#161616);--field:light-dark(#b8f5d0,#123222);--fink:light-dark(#0b0b0b,#b8f5d0);--warn:light-dark(#b42318,#ff9b8f);--btn:light-dark(#0b0b0b,#b8f5d0);--btnk:light-dark(#fff,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,30px)}h3{font-size:18px}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.small{font-size:14px}.warn{color:var(--warn)}.nw{white-space:nowrap}.r{text-align:right;font-variant-numeric:tabular-nums}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--btn);color:var(--btnk);border-color:var(--btn)}button.lnk{border:0;padding:0 6px;text-decoration:underline;min-height:36px}
+button.dang{border-color:var(--warn);color:var(--warn)}button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;font-size:14px}
+:focus-visible{outline:3px solid #2bb673;outline-offset:2px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 5px}
+.f{margin-bottom:14px}.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}}
+</style></head><body>
+
+<style>
+#auth[hidden]{display:none}
+#auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+#auth .side{background:var(--field);color:var(--fink);padding:clamp(28px,6vw,80px) max(5vw,20px);display:flex;flex-direction:column;justify-content:flex-end;gap:18px}
+#auth .side h1{font-size:clamp(36px,6vw,64px)}
+#auth .box{padding:clamp(28px,6vw,80px) max(5vw,20px);display:flex;flex-direction:column;justify-content:center;max-width:520px}
+.seg{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}.seg button{flex:1}.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnk);border-color:var(--btn)}
+@media(max-width:760px){#auth{grid-template-columns:1fr}#auth .side{min-height:38vh}}
+</style>
+<section id="auth">
+  <div class="side">
+    <h1>I conti della tua partita IVA, sempre in tasca.</h1>
+    <p style="margin:0;max-width:34em">Registra fatture e uscite. L'app calcola imposta sostitutiva, contributi INPS e scadenze del regime forfettario in base al tuo codice ATECO e alla tua cassa.</p>
+  </div>
+  <div class="box">
+    <div class="seg" role="group"><button id="tLogin" aria-pressed="true">Accedi</button><button id="tReg" aria-pressed="false">Crea account</button></div>
+    <form id="authForm" novalidate>
+      <div class="f"><label for="aPhone">Numero di telefono</label><input id="aPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="es. 333 123 4567"></div>
+      <div class="f"><label for="aPw">Password</label><input id="aPw" type="password" autocomplete="current-password"></div>
+      <div class="f" id="aPw2W" hidden><label for="aPw2">Ripeti password</label><input id="aPw2" type="password" autocomplete="new-password"></div>
+      <label class="chk" style="border:0;padding:4px 0 12px"><input type="checkbox" id="aStay" checked><span>Resta collegato</span></label>
+      <p id="aErr" class="warn small" role="alert"></p>
+      <button class="pri" id="aGo" type="submit" style="width:100%" disabled>Collegamento…</button>
+    </form>
+    <p class="hint" id="aMode"></p>
+    <p class="hint">Account di prova: numero e password proteggono i dati dentro l'app. Puoi eliminarlo e ricrearlo quando vuoi. Non usare la password di altri servizi.</p>
+  </div>
+</section>
+
+<style>
+#app[hidden]{display:none}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line)}
+.top .brand{font:700 18px "Space Grotesk",sans-serif;margin-right:auto}
+.top select{width:auto;min-width:100px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px);border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 14px;flex:none}
+.tabs button[aria-selected=true]{border-bottom-color:var(--ink)}
+.alert{border:1.5px solid var(--warn);color:var(--warn);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.note{background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+</style>
+<div id="app" hidden>
+  <header class="top">
+    <span class="brand">Conti Partita IVA</span>
+    <label for="yearSel" class="small mut" style="margin:0">Anno</label><select id="yearSel"></select>
+    <span class="small mut nw" id="who"></span><button id="refresh" class="pri" aria-label="Aggiorna i calcoli">Aggiorna</button><button id="logout">Esci</button>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="pan" aria-selected="true">Panoramica</button><button role="tab" data-v="mov" aria-selected="false">Movimenti</button><button role="tab" data-v="cli" aria-selected="false">Clienti</button><button role="tab" data-v="pro" aria-selected="false">Promemoria</button><button role="tab" data-v="sca" aria-selected="false">Scadenze</button><button role="tab" data-v="dic" aria-selected="false">Dichiarazione</button><button role="tab" data-v="imp" aria-selected="false">Impostazioni</button>
+  </nav>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.hero .fieldA{background:var(--field);color:var(--fink);padding:clamp(24px,4vw,52px) max(5vw,16px);display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:340px}
+.big{font-size:clamp(44px,8vw,92px);letter-spacing:-.02em}
+.hero .facts{padding:clamp(24px,4vw,52px) max(5vw,16px);display:flex;flex-direction:column;gap:18px}
+.meter{height:14px;border-radius:7px;background:var(--card);position:relative;overflow:hidden;border:1px solid var(--line)}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:7px}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--warn)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 16px;font-size:16px}.kv .num{font-size:22px}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;margin-top:14px}
+.bars>.bm{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;text-align:center;border:0;background:none;padding:2px 0;min-height:0;border-radius:6px;color:inherit;font:inherit;cursor:pointer}.bars>.bm[aria-pressed=true]{background:var(--card);outline:1.5px solid var(--ink)}
+.lgd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.lgd button{min-height:40px;padding:0 14px;font-size:14px}.lgd .lg{margin:0 6px 0 0}
+#mDet{margin-top:12px}
+.bars span{display:block;background:var(--ink);border-radius:4px 4px 0 0;min-height:2px}.bars small{font-size:12px;color:var(--mut)}
+.bars>.bm>small:first-child{white-space:nowrap;font-size:11px}@media(max-width:520px){.bars>.bm>small:first-child{visibility:hidden}}
+.bars .pr{display:flex;align-items:flex-end;gap:2px;height:150px!important}.bars .pr span{flex:1}.bars span.sp,.lg.sp{background:#2bb673}
+.lg{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--ink);vertical-align:-1px;margin:0 4px 0 10px}.lg:first-child{margin-left:0}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin-bottom:12px}.cat .m{grid-column:1/-1;height:8px;border-radius:4px;background:var(--card)}.cat .m i{display:block;height:100%;border-radius:4px;background:#2bb673}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero .fieldA{min-height:0}}
+</style>
+<main id="v-pan" class="view">
+  <section class="hero">
+    <div class="fieldA">
+      <div><p style="margin:0 0 6px;font-weight:600" id="hLab">Ti restano in tasca</p><div class="num big" id="hNet">–</div></div>
+      <p style="margin:0;max-width:30em" id="hSub"></p>
+    </div>
+    <div class="facts">
+      <div><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>Soglia del forfettario</strong><span class="r nw" id="sTxt"></span></div>
+        <div class="meter" style="margin-top:8px" aria-hidden="true"><i id="sBar"></i><b style="left:85%"></b></div>
+        <p class="hint" id="sNote"></p></div>
+      <div class="kv" id="kv"></div>
+    </div>
+  </section>
+  <div class="band"><div class="wrap">
+    <div id="warns"></div>
+    <div id="pigBox" style="margin-bottom:28px"></div>
+    <div class="cols">
+      <div><h2>Entrate e spese mese per mese</h2><p class="mut small" style="margin:6px 0 0" id="projTxt"></p>
+        <div class="lgd"><button type="button" data-goflt="f"><span class="lg"></span>Entrate ›</button><button type="button" data-goflt="spesa"><span class="lg sp"></span>Spese ›</button><button type="button" data-goflt="pend" id="lgPend">Da incassare ›</button></div><p class="hint" style="margin:6px 0 0">Tocca un mese per vederne i movimenti.</p><div class="bars" id="bars"></div><div id="mDet"></div></div>
+      <div><h2>Simula un nuovo incasso</h2>
+        <div class="f" style="margin-top:14px"><label for="simIn">Se incasso ancora (€)</label><input id="simIn" type="number" inputmode="decimal" min="0" step="50" placeholder="Scrivi un importo, es. 500"></div>
+        <p id="simOut" style="font-size:18px;margin:0"></p></div>
+    </div>
+    <div class="cols" style="margin-top:36px">
+      <div><h2>Dove vanno i soldi</h2><p class="mut small" style="margin:6px 0 12px" id="catTxt"></p><div id="cats"></div></div>
+      <div><h2>Bilancio di cassa</h2><div class="kv" id="cash" style="margin-top:14px"></div></div>
+    </div>
+    <h2 style="margin-top:36px">Come si arriva ai numeri</h2>
+    <div class="scroll" style="margin-top:10px"><table><tbody id="calcT"></tbody></table></div>
+    <p class="hint">Le stime seguono le regole 2026 del regime forfettario e i valori INPS delle circolari 8/2026 e 14/2026. Non sostituiscono il commercialista: prima di pagare fai verificare gli importi.</p>
+  </div></div>
+</main>
+
+<style>
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.entry .acts{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.chip.ok{background:var(--field);color:var(--fink);border-color:transparent}
+.empty{padding:28px;text-align:center;background:var(--card);border-radius:14px}
+.alist{max-height:300px;overflow-y:auto;border:1.5px solid var(--line);border-radius:10px;margin-top:6px}
+.alist button{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400;padding:8px 12px;align-items:center}
+.alist button[aria-selected=true]{background:var(--field);color:var(--fink)}.alist b{font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.alist .sec{padding:8px 12px 4px;font-size:12px;font-weight:600;color:var(--mut);background:var(--card)}
+</style>
+<main id="v-mov" class="view band" hidden><div class="wrap cols">
+  <div>
+    <button class="pri" id="mkFat" type="button" style="width:100%;margin-bottom:8px">Crea una fattura</button>
+    <p class="hint" style="margin:0 0 14px">Oppure registra qui sotto una fattura già fatta altrove, una spesa o un pagamento.</p>
+    <div class="seg" role="group"><button id="mF" aria-pressed="true">Entrata</button><button id="mS" aria-pressed="false">Spesa</button><button id="mU" aria-pressed="false">Tasse e contributi</button></div>
+    <form id="fF" novalidate>
+      <div class="grid2">
+        <div class="f"><label for="fN">Numero fattura</label><input id="fN" placeholder="es. 1/2026"></div>
+        <div class="f"><label for="fC">Cliente</label><input id="fC" list="fCl"><datalist id="fCl"></datalist></div>
+        <div class="f"><label for="fDe">Data emissione</label><input id="fDe" type="date"></div>
+        <div class="f"><label for="fDi">Data incasso</label><input id="fDi" type="date"><div class="hint">Vuota se non ti hanno ancora pagato. Nel forfettario conta la data dell'incasso.</div></div>
+        <div class="f"><label for="fI">Compenso (€)</label><input id="fI" type="number" inputmode="decimal" min="0" step="0.01"></div>
+        <div class="f"><label for="fBc">Marca da bollo 2 €</label><select id="fBc"><option value="1">Addebitata al cliente</option><option value="0">A mio carico</option></select><div class="hint">Si applica sopra 77,47 €.</div></div>
+      </div>
+      <p class="note" id="fTot"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" id="fSave">Salva fattura</button><button type="button" id="fCancel" hidden>Annulla modifica</button></div>
+    </form>
+    <form id="fS" novalidate hidden>
+      <div class="grid2">
+        <div class="f"><label for="xD">Data</label><input id="xD" type="date"></div>
+        <div class="f"><label for="xA">Importo pagato (€, IVA compresa)</label><input id="xA" type="number" inputmode="decimal" min="0" step="0.01"></div>
+        <div class="f"><label for="xC">Categoria</label><select id="xC"></select></div>
+        <div class="f"><label for="xF">Negozio o fornitore</label><input id="xF" list="xFl" placeholder="es. Amazon, Tim, Esselunga"><datalist id="xFl"></datalist></div>
+      </div>
+      <div class="f"><label for="xDesc">Cosa hai comprato</label><input id="xDesc" placeholder="es. Rasoio a lama, abbonamento Canva"></div>
+      <div class="f"><label for="xImg">Foto dello scontrino</label><input id="xImg" type="file" accept="image/*"><div class="hint" id="xImgH">Facoltativa. Dal telefono puoi scattarla al momento.</div></div>
+      <p class="hint" style="margin-top:0">Nel forfettario le spese non riducono le tasse: l'imponibile è fisso sul coefficiente. Registrarle serve a sapere quanto ti resta davvero.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" id="xSave">Salva spesa</button><button type="button" id="xCancel" hidden>Annulla modifica</button></div>
+    </form>
+    <form id="fU" novalidate hidden>
+      <div class="grid2">
+        <div class="f"><label for="uT">Tipo</label><select id="uT"><option value="inps">Contributi INPS / cassa</option><option value="imposta">Imposta sostitutiva (F24)</option><option value="bollo">Bolli fatture (F24)</option></select></div>
+        <div class="f"><label for="uD">Data</label><input id="uD" type="date"></div>
+        <div class="f"><label for="uA">Importo (€)</label><input id="uA" type="number" inputmode="decimal" min="0" step="0.01"></div>
+        <div class="f"><label for="uDesc">Descrizione</label><input id="uDesc"></div>
+      </div>
+      <p class="hint" style="margin-top:0">I contributi versati riducono l'imposta dell'anno in cui li paghi. Dalla scheda Scadenze puoi segnarli pagati con un tocco.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" id="uSave">Salva uscita</button><button type="button" id="uCancel" hidden>Annulla modifica</button></div>
+    </form>
+  </div>
+  <div>
+    <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><h2 style="margin-right:auto">Movimenti <span id="movY"></span></h2><input id="q" type="search" placeholder="Cerca" style="max-width:220px" aria-label="Cerca nei movimenti"></div>
+    <div class="seg" role="group" id="flt" style="margin:12px 0 0"><button data-f="" aria-pressed="true">Tutti</button><button data-f="f" aria-pressed="false">Entrate</button><button data-f="spesa" aria-pressed="false">Spese</button><button data-f="tax" aria-pressed="false">Tasse</button></div>
+    <p class="note" id="movTot"></p>
+    <div id="list"></div>
+  </div>
+</div></main>
+
+<main id="v-lst" class="view band" hidden><div class="wrap" style="max-width:760px">
+  <button id="lBack" class="lnk" style="padding:0">‹ Torna alla panoramica</button>
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-top:10px"><div><h2 id="lH"></h2><p class="mut small" id="lSub" style="margin:6px 0 0"></p></div><div class="num big" id="lTot" style="font-size:clamp(32px,6vw,52px)"></div></div>
+  <div id="lMon" style="margin-top:10px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px"><input id="lQ" type="search" placeholder="Cerca" aria-label="Cerca nella lista" style="flex:1;min-width:160px"><select id="lCat" aria-label="Categoria" style="flex:1;min-width:160px"></select><button class="pri" id="lAdd"></button></div>
+  <div id="lst"></div>
+</div></main>
+<style>
+.doc{background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:clamp(16px,4vw,36px);font-size:14px;line-height:1.45;color-scheme:light}
+.doc h3{font-size:22px;margin:18px 0 10px}.doc table{font-size:13px}.doc td,.doc th{border-color:#ddd;color:#111}.doc .mut{color:#555}
+.doc .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 5em 7.5em 44px;gap:8px;align-items:end;margin-bottom:8px}
+.frow label{font-size:12px}.frow button{padding:0;min-width:44px}
+@media(max-width:600px){.frow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.frow .fd{grid-column:1/-1}}
+.pig{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;border:1.5px solid var(--ink);border-radius:16px;padding:clamp(16px,3vw,28px)}
+@media(max-width:700px){.pig{grid-template-columns:1fr}}
+</style>
+<main id="v-fat" class="view band" hidden><div class="wrap" style="max-width:860px">
+  <button class="lnk" id="fatBack" style="padding:0">‹ Indietro</button>
+  <div id="fatEd">
+    <h2 id="fatH" style="margin-top:10px">Nuova fattura</h2>
+    <p class="note" id="fatReg" style="margin-top:12px"></p>
+    <div class="grid2">
+      <div class="f"><label for="ftN">Numero</label><input id="ftN"><div class="hint">Progressivo automatico per anno.</div></div>
+      <div class="f"><label for="ftD">Data</label><input id="ftD" type="date"></div>
+      <div class="f"><label for="ftC">Cliente</label><select id="ftC"></select><div class="hint"><button type="button" class="lnk" id="ftNewC" style="padding:0;min-height:0">+ Nuovo cliente</button></div></div>
+      <div class="f"><label for="ftS">Pagamento entro</label><input id="ftS" type="date"></div>
+    </div>
+    <h3>Prestazioni</h3>
+    <div id="ftRows" style="margin-top:8px"></div>
+    <button type="button" id="ftAdd">+ Aggiungi riga</button>
+    <div class="f" style="margin-top:14px"><label for="ftNote">Note in fattura</label><input id="ftNote" placeholder="facoltative"></div>
+    <div class="note" id="ftTot"></div>
+    <p class="warn small" id="ftErr" role="alert"></p>
+    <button class="pri" id="ftSave" type="button">Salva e vedi la fattura</button>
+  </div>
+  <div id="fatPv" hidden>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px"><button class="pri" id="pvPdf">Scarica PDF</button><button id="pvInc">Segna incassata</button><button id="pvEd">Modifica</button></div>
+    <div id="fatDoc" class="doc"></div>
+    <p class="hint">Il PDF è la copia di cortesia per il cliente. La fattura valida per il fisco è quella elettronica: inseriscila con gli stessi dati nel servizio gratuito "Fatture e Corrispettivi" dell'Agenzia delle Entrate o nel tuo programma di fatturazione.</p>
+  </div>
+</div></main>
+<main id="v-cli" class="view band" hidden><div class="wrap cols">
+  <form id="cliF" novalidate>
+    <h2 id="cliH" style="margin-bottom:14px">Nuovo cliente</h2>
+    <div class="f"><label for="cNome">Nome e cognome o ragione sociale</label><input id="cNome"></div>
+    <div class="f"><label for="cTipo">Tipo di cliente</label><select id="cTipo"><option value="pr">Privato</option><option value="az">Azienda, ente o professionista con partita IVA</option></select></div>
+    <div class="grid2">
+      <div class="f"><label for="cCF">Codice fiscale</label><input id="cCF" autocapitalize="characters"></div>
+      <div class="f"><label for="cPIVA">Partita IVA</label><input id="cPIVA" inputmode="numeric"></div>
+      <div class="f"><label for="cInd">Indirizzo</label><input id="cInd"></div>
+      <div class="f"><label for="cCap">CAP</label><input id="cCap" inputmode="numeric"></div>
+      <div class="f"><label for="cCitta">Città</label><input id="cCitta"></div>
+      <div class="f"><label for="cProv">Provincia</label><input id="cProv" maxlength="2" autocapitalize="characters"></div>
+      <div class="f"><label for="cMail">Email</label><input id="cMail" type="email"></div>
+      <div class="f"><label for="cSdi">Codice destinatario o PEC</label><input id="cSdi" placeholder="per i privati: 0000000"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit" id="cSave">Salva cliente</button><button type="button" id="cCancel" hidden>Annulla</button></div>
+  </form>
+  <div>
+    <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><h2 style="margin-right:auto">Rubrica</h2><input id="cQ" type="search" placeholder="Cerca" style="max-width:220px" aria-label="Cerca clienti"></div>
+    <div id="cliL" style="margin-top:8px"></div>
+  </div>
+</div></main>
+<main id="v-sca" class="view band" hidden><div class="wrap">
+  <h2 id="scaH">Scadenze</h2>
+  <p class="mut" style="margin:6px 0 16px;max-width:60em">Acconti col metodo storico, calcolati sull'anno precedente. Se una data cade di sabato o festivo slitta al primo giorno lavorativo. Saldo e primo acconto di giugno si possono versare entro il 31 luglio con lo 0,40% in più.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Cosa</th><th class="r">Importo</th><th></th></tr></thead><tbody id="scaT"></tbody></table></div>
+  <h3 style="margin-top:32px" id="scaH2"></h3>
+  <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Data</th><th>Cosa</th><th class="r">Importo</th></tr></thead><tbody id="scaT2"></tbody></table></div>
+</div></main>
+
+<style>
+.due{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.due .d{font:700 15px "Space Grotesk",sans-serif;line-height:1.2}.due .d small{display:block;font:400 12px Inter,sans-serif;color:var(--mut)}
+.due.late .d,.due.late .t{color:var(--warn)}.due.soon{background:var(--field);color:var(--fink);margin:0 -10px;padding:12px 10px;border-radius:10px}
+.due .x{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px}
+.pkv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px 14px;font-size:15px}
+.chk.done span{text-decoration:line-through;color:var(--mut)}
+</style>
+<main id="v-pro" class="view band" hidden><div class="wrap cols">
+  <div>
+    <h2>Prossimi pagamenti e adempimenti</h2>
+    <p class="mut small" id="proSub" style="margin:6px 0 10px"></p>
+    <div id="proL"></div>
+    <div class="note" style="margin-top:18px"><strong>Notifiche sul telefono.</strong> Scarica il calendario e aprilo: tutte le scadenze finiscono nel calendario del telefono, con un avviso qualche giorno prima e uno la mattina stessa.
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="icsBtn">Aggiungi al calendario</button></div><p class="hint" id="icsTxt" style="margin-bottom:0"></p></div>
+  </div>
+  <div>
+    <h2>Cose da fare una volta</h2>
+    <p class="mut small" style="margin:6px 0 10px">Preparate in base alle risposte dell'intervista. Spunta quelle già fatte.</p>
+    <div id="todo"></div>
+    <h3 style="margin-top:28px">Il tuo profilo fiscale</h3><div id="prof" style="margin-top:8px"></div>
+    <button id="wizAgain" style="margin-top:14px">Rifai l'intervista</button>
+  </div>
+</div></main>
+
+<main id="v-dic" class="view band" hidden><div class="wrap">
+  <h2 id="dicH">Dichiarazione</h2>
+  <p class="mut" style="margin:6px 0 16px;max-width:62em" id="dicSub"></p>
+  <div class="cols">
+    <div><h3>Imposta sostitutiva</h3><div class="scroll"><table><tbody id="dicI"></tbody></table></div></div>
+    <div><h3>Contributi previdenziali</h3><div class="scroll"><table><tbody id="dicC"></tbody></table></div></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px"><button id="dicCopy">Copia il riepilogo</button><button class="pri" id="xlsBtn">Esporta Excel per il commercialista</button></div>
+  <p class="hint">Riepilogo dei numeri che servono per il modello Redditi PF: quadro LM per il forfettario, quadro RR per i contributi INPS di artigiani, commercianti e Gestione separata. La dichiarazione va inviata entro il 31 ottobre dell'anno dopo, da te con la precompilata o da un intermediario.</p>
+</div></main>
+
+<main id="v-imp" class="view band" hidden><div class="wrap cols">
+  <form id="set" novalidate>
+    <h2 style="margin-bottom:14px">La tua partita IVA</h2>
+    <p class="hint" style="margin-top:-6px">Questi campi li imposta l'intervista. Puoi cambiarli qui quando vuoi: i calcoli si aggiornano subito.</p>
+    <div class="f"><label for="sNome">Nome o attività</label><input id="sNome"></div>
+    <div class="f"><label for="sIni">Data di apertura</label><input id="sIni" type="date"><div class="hint">Serve per i 5 anni al 5%, i mesi di contributi del primo anno e gli acconti.</div></div>
+    <div class="f"><label for="aQ">Cerca il codice ATECO nell'elenco</label>
+      <div class="seg" role="group" id="aMd" style="margin-bottom:8px"><button type="button" data-m="25" aria-pressed="true">ATECO 2025 (nuovo)</button><button type="button" data-m="07" aria-pressed="false">ATECO 2007</button></div>
+      <input id="aQ" type="search" placeholder="Scrivi un mestiere o un numero: barbiere, software, 96.21…" autocomplete="off">
+      <div id="aL" class="alist" role="listbox" aria-label="Codici ATECO"></div>
+      <div id="aPick"></div>
+      <div class="hint" id="aSrc">Caricamento dell'elenco completo…</div></div>
+    <div class="grid2">
+      <div class="f"><label for="sAt">Codice ATECO 2007 (per il coefficiente)</label><input id="sAt" placeholder="es. 96.02.01" inputmode="decimal"></div>
+      <div class="f"><label for="sAt25">Codice ATECO 2025 (dal certificato)</label><input id="sAt25" placeholder="facoltativo" inputmode="decimal"></div>
+    </div>
+    <p class="hint" id="sAtH" style="margin:-6px 0 14px"></p>
+    <div class="f"><label for="sGr">Gruppo e coefficiente di redditività</label><select id="sGr"></select></div>
+    <div class="f"><label for="sCa">Cassa previdenziale</label><select id="sCa"><option value="gs">INPS Gestione separata</option><option value="art">INPS Artigiani</option><option value="com">INPS Commercianti</option><option value="cp">Cassa professionale (albo)</option><option value="no">Nessun contributo da calcolare</option></select><div class="hint" id="sCaH"></div></div>
+    <div class="f" data-c="gs"><label for="sGs">Aliquota Gestione separata</label><select id="sGs"><option value="piena">26,07%: nessun'altra previdenza obbligatoria</option><option value="ridotta">24%: pensionato o già iscritto ad altra previdenza</option></select></div>
+    <div class="f" data-c="gs"><label for="sRiv">Rivalsa INPS 4% in fattura</label><select id="sRiv"><option value="0">No</option><option value="1">Sì, la aggiungo ai compensi</option></select></div>
+    <div class="f" data-c="art com"><label for="sRid">Riduzione contributi</label><select id="sRid"><option value="0">Nessuna</option><option value="35">35% per forfettari (va chiesta all'INPS)</option><option value="50">50% per nuovi iscritti dal 2025 (36 mesi)</option><option value="50p">50% per pensionati con più di 65 anni</option></select></div>
+    <div class="f" data-c="art com"><label for="sEs">Esonero per lavoro dipendente full time</label><select id="sEs"><option value="0">No</option><option value="1">Sì, ho chiesto l'esonero all'INPS</option></select><div class="hint">Con un lavoro dipendente a tempo pieno l'INPS presume prevalente quello, e puoi chiedere di non versare i contributi fissi da artigiano o commerciante.</div></div>
+    <div class="grid2" data-c="cp"><div class="f"><label for="sCpA">Aliquota cassa (%)</label><input id="sCpA" type="number" step="0.01" min="0"></div><div class="f"><label for="sCpM">Contributo minimo annuo (€)</label><input id="sCpM" type="number" step="1" min="0"></div></div>
+    <div class="f"><label for="sSt">Aliquota imposta sostitutiva</label><select id="sSt"><option value="1">5% per i primi 5 anni (nuova attività)</option><option value="0">15%</option></select><div class="hint">Il 5% richiede che tu non abbia avuto attività d'impresa o professionali nei 3 anni prima e che non sia la prosecuzione di un lavoro dipendente.</div></div>
+    <div class="f"><label for="sDip">Reddito da lavoro dipendente o pensione dell'anno prima (€)</label><input id="sDip" type="number" min="0" step="100"><div class="hint">Oltre 35.000 € non puoi usare il forfettario, salvo rapporto cessato.</div></div>
+    <h3 style="margin-top:24px">Regime e fatture</h3>
+    <div class="f"><label for="sReg">Regime fiscale</label><select id="sReg"><option value="forf">Forfettario: fatture senza IVA</option><option value="ord">Ordinario: fatture con IVA al 22%</option></select><div class="hint">Tasse, contributi e scadenze l'app li calcola solo per il forfettario. Con l'ordinario cambia il modello di fattura, ma quei calcoli non valgono.</div></div>
+    <div class="f" data-c="cp"><label for="sCpI">Contributo integrativo in fattura (%)</label><input id="sCpI" type="number" step="0.5" min="0" placeholder="es. 4"></div>
+    <h3 style="margin-top:24px">I tuoi dati in fattura</h3>
+    <div class="grid2">
+      <div class="f"><label for="myNome">Nome e cognome o ditta</label><input id="myNome"></div>
+      <div class="f"><label for="myPIVA">Partita IVA</label><input id="myPIVA" inputmode="numeric"></div>
+      <div class="f"><label for="myCF">Codice fiscale</label><input id="myCF" autocapitalize="characters"></div>
+      <div class="f"><label for="myInd">Indirizzo</label><input id="myInd"></div>
+      <div class="f"><label for="myCap">CAP</label><input id="myCap" inputmode="numeric"></div>
+      <div class="f"><label for="myCitta">Città</label><input id="myCitta"></div>
+      <div class="f"><label for="myProv">Provincia</label><input id="myProv" maxlength="2"></div>
+      <div class="f"><label for="myMail">Email o PEC</label><input id="myMail"></div>
+      <div class="f"><label for="myIban">IBAN per i pagamenti</label><input id="myIban" autocapitalize="characters"></div>
+    </div>
+    <div class="f"><label for="sAvv">Promemoria dei pagamenti</label><select id="sAvv"><option value="3">3 giorni prima</option><option value="7">7 giorni prima</option><option value="15">15 giorni prima</option></select></div>
+    <p class="hint" id="savedTxt"></p>
+  </form>
+  <div>
+    <h2 style="margin-bottom:14px">Account</h2>
+    <p id="accTxt" style="margin-top:0"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px"><button id="sample">Carica dati di esempio</button><button id="unsample">Elimina dati di esempio</button><button id="xlsBtn2">Esporta Excel</button><button id="logout2">Esci</button></div>
+    <h3>Backup dei dati</h3>
+    <p class="hint">Copia il testo per conservarlo, oppure incollane uno e importalo per sostituire i dati di questo account.</p>
+    <textarea id="bk" aria-label="Backup dei dati"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 28px"><button class="pri" id="bkDl">Scarica backup</button><button id="bkCopy">Copia backup</button><button id="bkImp">Importa</button></div>
+    <h3>Elimina account</h3>
+    <p class="hint">Cancella account, fatture e impostazioni. Non si può annullare.</p>
+    <button class="dang" id="delAcc">Elimina account</button>
+  </div>
+</div></main>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:9}
+#modal[hidden]{display:none}#modal .in{background:var(--bg);border-radius:16px;padding:24px;max-width:440px;width:100%}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:8;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}#toast button{color:var(--bg);border-color:var(--bg);min-height:36px}
+</style>
+<style>
+#wiz{position:fixed;inset:0;z-index:7;background:var(--bg);overflow-y:auto;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+#wiz[hidden]{display:none}
+#wiz .side{background:var(--field);color:var(--fink);padding:clamp(24px,5vw,64px) max(5vw,20px);display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+#wiz .main{padding:clamp(24px,5vw,64px) max(5vw,20px);max-width:720px;display:flex;flex-direction:column;gap:14px}
+#wiz h2{font-size:clamp(26px,4vw,40px)}
+.prog{height:6px;border-radius:3px;background:rgb(0 0 0/.12)}.prog i{display:block;height:100%;border-radius:3px;background:currentColor;transition:width .3s}
+.opt{display:block;width:100%;text-align:left;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:8px;font-weight:600;min-height:56px;height:auto;line-height:1.35}
+.opt small{display:block;font-weight:400;color:var(--mut);margin-top:3px;font-size:14px}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--field);color:var(--fink)}.opt[aria-pressed=true] small{color:inherit}
+@media(max-width:760px){#wiz{grid-template-columns:1fr;align-content:start}#wiz .side{padding-block:20px}}
+</style>
+<section id="wiz" hidden role="dialog" aria-modal="true" aria-labelledby="wQ">
+  <div class="side"><div><p style="margin:0 0 6px;font-weight:600">Il tuo commercialista virtuale</p><p style="margin:0;max-width:26em">Ti faccio le domande che ti farebbe un commercialista al primo appuntamento. Con le risposte imposto regime, cassa, agevolazioni e scadenze.</p></div>
+    <div><p class="small" style="margin:0 0 6px" id="wStep"></p><div class="prog"><i id="wProg"></i></div></div></div>
+  <div class="main">
+    <h2 id="wQ"></h2><p class="mut" id="wHelp" style="margin:0"></p>
+    <div id="wBody"></div><p class="warn small" id="wErr" role="alert" style="margin:0"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button id="wBack">Indietro</button><button class="pri" id="wNext">Avanti</button><button class="lnk" id="wSkip" style="margin-left:auto">Salta, imposto a mano</button></div>
+  </div>
+</section>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mT"><div class="in"><h3 id="mT"></h3><p id="mB" class="mut"></p><div id="mX"></div><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px"><button id="mNo">Annulla</button><button id="mOk" class="pri">Conferma</button></div></div></div>
+<div id="toast" hidden><span id="toastT"></span><button id="toastB">Annulla</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round((+n||0)*100)/100;
+const eur=n=>r2(n).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const eur0=n=>Math.round(+n||0).toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const yOf=s=>s?+s.slice(0,4):null,mOf=s=>+s.slice(5,7);
+const fmtD=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+const febEnd=y=>y+'-02-'+((y%4===0&&y%100!==0)||y%400===0?'29':'28');
+const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+
+/* ---- regole ---- */
+const GR=[
+ {id:'alim',n:'Industrie alimentari e delle bevande',c:40,ex:'10–11'},
+ {id:'comm',n:'Commercio all’ingrosso e al dettaglio',c:40,ex:'45, 46.2–46.9, 47'},
+ {id:'ambal',n:'Commercio ambulante di alimenti e bevande',c:40,ex:'47.81'},
+ {id:'amb',n:'Commercio ambulante di altri prodotti',c:54,ex:'47.82–47.89'},
+ {id:'cost',n:'Costruzioni e attività immobiliari',c:86,ex:'41–43, 68'},
+ {id:'interm',n:'Intermediari del commercio',c:62,ex:'46.1'},
+ {id:'risto',n:'Alloggio e ristorazione',c:40,ex:'55–56'},
+ {id:'prof',n:'Attività professionali, scientifiche, tecniche, sanitarie, istruzione, finanza e assicurazioni',c:78,ex:'64–66, 69–75, 85–88'},
+ {id:'altre',n:'Altre attività economiche',c:67,ex:'tutti gli altri codici'}];
+const SEC=[['01-03','Agricoltura, silvicoltura e pesca'],['05-09','Estrazione di minerali'],['10-33','Attività manifatturiere'],['35-39','Energia, acqua e rifiuti'],['41-43','Costruzioni'],['45-47','Commercio e riparazione veicoli'],['49-53','Trasporto e magazzinaggio'],['55-56','Alloggio e ristorazione'],['58-63','Informazione e comunicazione'],['64-66','Finanza e assicurazioni'],['68-68','Attività immobiliari'],['69-75','Attività professionali, scientifiche e tecniche'],['77-82','Noleggio, agenzie e servizi alle imprese'],['84-84','Pubblica amministrazione'],['85-85','Istruzione'],['86-88','Sanità e assistenza sociale'],['90-93','Arte, sport e intrattenimento'],['94-96','Altri servizi'],['97-99','Famiglie e organismi extraterritoriali']];
+const DIV='01 Coltivazioni agricole, allevamento e caccia|02 Silvicoltura e utilizzo di aree forestali|03 Pesca e acquacoltura|05 Estrazione di carbone|06 Estrazione di petrolio greggio e gas naturale|07 Estrazione di minerali metalliferi|08 Altre attività di estrazione da cave e miniere|09 Servizi di supporto all’estrazione|10 Industrie alimentari|11 Industria delle bevande|12 Industria del tabacco|13 Industrie tessili|14 Confezione di articoli di abbigliamento|15 Fabbricazione di articoli in pelle|16 Industria del legno e del sughero (esclusi mobili)|17 Fabbricazione di carta|18 Stampa e riproduzione di supporti registrati|19 Fabbricazione di coke e prodotti petroliferi|20 Fabbricazione di prodotti chimici|21 Fabbricazione di prodotti farmaceutici|22 Fabbricazione di articoli in gomma e plastica|23 Lavorazione di minerali non metalliferi|24 Metallurgia|25 Fabbricazione di prodotti in metallo|26 Fabbricazione di computer, elettronica e ottica|27 Fabbricazione di apparecchiature elettriche|28 Fabbricazione di macchinari|29 Fabbricazione di autoveicoli e rimorchi|30 Fabbricazione di altri mezzi di trasporto|31 Fabbricazione di mobili|32 Altre industrie manifatturiere (gioielli, strumenti, giocattoli…)|33 Riparazione, manutenzione e installazione di macchine|35 Fornitura di energia elettrica, gas, vapore|36 Raccolta, trattamento e fornitura di acqua|37 Gestione delle reti fognarie|38 Raccolta e smaltimento dei rifiuti, recupero materiali|39 Risanamento e altri servizi per i rifiuti|41 Costruzione di edifici|42 Ingegneria civile|43 Lavori di costruzione specializzati (impianti, finiture…)|45 Commercio e riparazione di autoveicoli e motocicli|46 Commercio all’ingrosso|47 Commercio al dettaglio|49 Trasporto terrestre|50 Trasporto marittimo e per vie d’acqua|51 Trasporto aereo|52 Magazzinaggio e supporto ai trasporti|53 Servizi postali e corrieri|55 Alloggio|56 Ristorazione|58 Attività editoriali|59 Cinema, video, TV e registrazioni musicali|60 Programmazione e trasmissione radio e TV|61 Telecomunicazioni|62 Produzione di software e consulenza informatica|63 Servizi d’informazione e altri servizi informatici|64 Servizi finanziari|65 Assicurazioni e fondi pensione|66 Attività ausiliarie di finanza e assicurazioni|68 Attività immobiliari|69 Attività legali e contabilità|70 Direzione aziendale e consulenza gestionale|71 Studi di architettura e ingegneria, collaudi|72 Ricerca scientifica e sviluppo|73 Pubblicità e ricerche di mercato|74 Altre attività professionali, scientifiche e tecniche|75 Servizi veterinari|77 Noleggio e leasing|78 Ricerca, selezione e fornitura di personale|79 Agenzie di viaggio e tour operator|80 Vigilanza e investigazione|81 Servizi per edifici e paesaggio (pulizie, giardinaggio)|82 Supporto per le funzioni d’ufficio e servizi alle imprese|84 Amministrazione pubblica|85 Istruzione|86 Assistenza sanitaria|87 Assistenza sociale residenziale|88 Assistenza sociale non residenziale|90 Attività creative, artistiche e di intrattenimento|91 Biblioteche, archivi, musei|92 Lotterie, scommesse e case da gioco|93 Attività sportive e di divertimento|94 Organizzazioni associative|95 Riparazione di computer e beni per uso personale|96 Altri servizi per la persona|97 Famiglie come datori di lavoro|98 Produzione per uso proprio delle famiglie|99 Organismi extraterritoriali'.split('|').map(x=>[x.slice(0,2),x.slice(3)]);
+const COMMON='10.71.10 Panetteria e pasticceria fresca|32.12.10 Fabbricazione di oggetti di gioielleria|18.12.00 Altra stampa (tipografia)|43.21.01 Installazione di impianti elettrici|43.22.01 Installazione di impianti idraulici|43.34.00 Tinteggiatura e posa di vetri|43.39.01 Attività non specializzate di lavori edili (muratori)|45.20.10 Riparazioni meccaniche di autoveicoli|46.18.99 Agenti e rappresentanti di altri prodotti|46.19.01 Agenti e rappresentanti di vari prodotti|47.11.40 Minimercati e altri esercizi non specializzati|47.71.10 Dettaglio di confezioni per adulti|47.81.01 Ambulante di prodotti ortofrutticoli|47.82.01 Ambulante di tessuti e abbigliamento|47.89.09 Ambulante di altri prodotti|47.91.10 Vendita online di qualsiasi prodotto (e-commerce)|49.32.10 Trasporto con taxi|49.41.00 Trasporto di merci su strada|53.20.00 Corrieri e altre attività postali|55.20.51 Affittacamere, case vacanza, B&B|56.10.11 Ristorazione con somministrazione|56.10.20 Ristorazione da asporto|56.30.00 Bar e altri esercizi senza cucina|58.11.00 Edizione di libri|59.11.00 Produzione cinematografica, video e TV|59.20.10 Edizione di registrazioni sonore|62.01.00 Produzione di software non connesso all’edizione|62.02.00 Consulenza nel settore informatico|62.09.09 Altre attività dei servizi informatici|63.11.30 Hosting e fornitura di servizi web|63.12.00 Portali web|66.22.01 Broker di assicurazioni|66.22.02 Agenti di assicurazioni|68.31.00 Agenzie di mediazione immobiliare|69.10.10 Studi legali|69.20.11 Servizi dei dottori commercialisti|69.20.13 Servizi dei consulenti del lavoro|70.21.00 Pubbliche relazioni e comunicazione|70.22.09 Altre attività di consulenza imprenditoriale|71.11.00 Studi di architettura|71.12.10 Studi di ingegneria|71.12.20 Servizi di progettazione di ingegneria integrata|72.19.09 Ricerca e sviluppo in altre scienze naturali|73.11.02 Marketing e altri servizi pubblicitari|73.20.00 Ricerche di mercato e sondaggi|74.10.10 Design di moda e design industriale|74.10.21 Grafici di pagine web|74.10.29 Altre attività dei disegnatori grafici|74.20.19 Altre attività di riprese fotografiche|74.30.00 Traduzione e interpretariato|74.90.99 Altre attività professionali nca|75.00.00 Servizi veterinari|79.11.00 Agenzie di viaggio|81.21.00 Pulizia generale di edifici|81.30.00 Cura e manutenzione del paesaggio (giardinieri)|82.11.01 Servizi integrati di supporto all’ufficio|85.51.00 Corsi sportivi e ricreativi|85.52.09 Altra formazione culturale|85.59.20 Corsi di formazione e aggiornamento professionale|85.59.30 Scuole e corsi di lingua|85.59.90 Altri servizi di istruzione nca (ripetizioni)|86.21.00 Studi medici di medicina generale|86.22.09 Altri studi medici specialistici|86.23.00 Attività degli studi odontoiatrici|86.90.21 Fisioterapia|86.90.29 Altre attività paramediche indipendenti|86.90.30 Attività svolta da psicologi|88.10.00 Assistenza sociale non residenziale per anziani e disabili|90.01.09 Altre rappresentazioni artistiche|90.02.09 Altre attività di supporto alle rappresentazioni|90.03.09 Altre creazioni artistiche e letterarie|93.13.00 Gestione di palestre|93.19.92 Attività delle guide alpine|93.29.90 Altre attività di intrattenimento e divertimento|95.11.00 Riparazione di computer e periferiche|95.12.01 Riparazione di apparecchiature per le comunicazioni|95.29.02 Laboratori di sartoria e riparazione abiti|96.02.01 Servizi dei saloni di barbiere e parrucchiere|96.02.02 Servizi degli istituti di bellezza (estetiste)|96.02.03 Manicure e pedicure|96.04.10 Servizi di centri per il benessere fisico|96.09.02 Tatuaggi e piercing|96.09.04 Servizi di cura degli animali da compagnia|96.09.09 Altre attività di servizi per la persona nca'.split('|').map(x=>[x.slice(0,8),x.slice(9)]);
+const CASSA_HINT={alim:'com',comm:'com',ambal:'com',amb:'com',risto:'com',interm:'com',cost:'art',prof:'gs',altre:''};
+function cHint(code){const d=String(code||'').replace(/\D/g,'');if(/^960909/.test(d))return'';if(/^(95|9602|9609|43|452|1071|1412|1413|16|25|31|32|33|81)/.test(d))return'art';return CASSA_HINT[groupFor(code)]||''}
+function groupFor(code){
+  const d=String(code||'').replace(/\D/g,'');if(d.length<2)return null;
+  const v=+d.slice(0,2),s3=d.slice(0,3),s4=d.slice(0,4);
+  if(v===10||v===11)return'alim';if([41,42,43,68].includes(v))return'cost';
+  if(v===46)return s3==='461'?'interm':'comm';if(v===45)return'comm';
+  if(v===47){if(s4==='4781')return'ambal';if(/^478[2-9]/.test(s4))return'amb';return'comm'}
+  if(v===55||v===56)return'risto';
+  if([64,65,66,69,70,71,72,73,74,75,85,86,87,88].includes(v))return'prof';
+  return'altre'}
+const grp=s=>GR.find(g=>g.id===(s.gruppo||groupFor(s.ateco)))||null;
+const PAR={2025:{min:18555,f1:55448,mass:120607,gs:26.07},2026:{min:18808,f1:56224,mass:122295,gs:26.07}};
+const par=y=>PAR[y]||PAR[y<2025?2025:2026];
+const AL={art:24,com:24.48};
+const CN={gs:'Gestione separata',art:'INPS Artigiani',com:'INPS Commercianti',cp:'cassa professionale',no:'nessuna cassa'};
+
+const ricF=e=>(+e.imp||0)+(+e.riv||0)+(e.bc?(+e.bollo||0):0);
+
+function makeCalc(d){
+  const s=d.s,start=s.inizio||today(),sy=yOf(start),sm=mOf(start),g=grp(s),k=g?g.c/100:0,memo={};
+  const months=y=>y<sy?0:y===sy?13-sm:12;
+  const paid=key=>{let t=0,f=false;for(const e of d.e)if(e.t==='u'&&e.pk===key){t+=+e.amt||0;f=true}return f?t:null};
+  function contr(y,R){
+    const m=months(y),p=par(y);if(!m)return{tot:0,fisso:0,ecc:0,txt:''};
+    if(s.cassa==='gs'){const al=s.gsAl==='ridotta'?24:p.gs,v=Math.min(R,p.mass)*al/100;return{tot:v,fisso:0,ecc:v,txt:al.toString().replace('.',',')+'% sul reddito forfettario'}}
+    if((s.cassa==='art'||s.cassa==='com')&&s.esonero)return{tot:0,fisso:0,ecc:0,txt:'esonero per lavoro dipendente full time'};
+    if(s.cassa==='art'||s.cassa==='com'){const al=AL[s.cassa],mn=p.min*m/12,b=Math.min(R,p.mass),f=1-(parseFloat(s.rid)||0)/100;
+      const fisso=(mn*al/100+7.44*m/12)*f,ecc=(Math.max(0,b-mn)*al/100+Math.max(0,b-p.f1)/100)*f;
+      return{tot:fisso+ecc,fisso,ecc,txt:'fissi su '+eur0(mn)+' di minimale + '+String(al).replace('.',',')+'% sull’eccedenza'+(f<1?', ridotti del '+parseFloat(s.rid)+'%':'')}}
+    if(s.cassa==='cp'){const v=Math.max(R*(+s.cpAl||0)/100,(+s.cpMin||0)*m/12);return{tot:v,fisso:0,ecc:v,txt:(s.cpAl||0)+'% con minimo '+eur0(s.cpMin||0)}}
+    return{tot:0,fisso:0,ecc:0,txt:'non calcolati'}}
+  function ric(y){let t=0;for(const e of d.e)if(e.t==='f'&&e.di&&yOf(e.di)===y)t+=ricF(e);return t}
+  function bolliQ(y){const q=[0,0,0,0];for(const e of d.e)if(e.t==='f'&&e.de&&yOf(e.de)===y&&+e.bollo)q[Math.floor((mOf(e.de)-1)/3)]+=+e.bollo;return q}
+  function Y(y,extra=0){
+    if(y<sy)return null;if(!extra&&memo[y])return memo[y];
+    const prev=y>sy?Y(y-1):null,R0=ric(y)+extra,R=R0*k,C=contr(y,R),plan=[];
+    const add=(dt,t,amt,kind,key)=>{amt=r2(amt);if(Math.abs(amt)<0.01)return;plan.push({d:dt,t,amt,k:amt<0?'credito':kind,key})};
+    // imposta: saldo anno prima e acconti
+    let aI={g:0,n:0};
+    if(prev){const A=prev.I;if(A>51.65)aI=A<257.52?{g:0,n:A}:{g:A*.4,n:A*.6};
+      add(y+'-06-30','Saldo imposta sostitutiva '+(y-1),prev.I-prev.aI.g-prev.aI.n,'imposta',y+'|sI')}
+    add(y+'-06-30','1° acconto imposta '+y,aI.g,'imposta',y+'|aI1');
+    add(y+'-11-30',(aI.g?'2° acconto':'Acconto unico')+' imposta '+y,aI.n,'imposta',y+'|aI2');
+    // contributi
+    let aC={g:0,n:0};
+    if(s.cassa==='gs'&&prev){aC={g:prev.C.tot*.4,n:prev.C.tot*.4};add(y+'-06-30','Saldo contributi Gestione separata '+(y-1),prev.C.tot-prev.aC.g-prev.aC.n,'inps',y+'|sC')}
+    if(s.cassa==='gs'){add(y+'-06-30','1° acconto contributi '+y,aC.g,'inps',y+'|aC1');add(y+'-11-30','2° acconto contributi '+y,aC.n,'inps',y+'|aC2')}
+    if(s.cassa==='art'||s.cassa==='com'){
+      if(prev)add(y+'-02-16','4ª rata contributi fissi '+(y-1),prev.C.fisso/4,'inps',y+'|fx4');
+      [['05-16',1],['08-20',2],['11-16',3]].forEach(([md,i])=>add(y+'-'+md,i+'ª rata contributi fissi '+y,C.fisso/4,'inps',y+'|fx'+i));
+      if(prev){aC={g:prev.C.ecc*.5,n:prev.C.ecc*.5};add(y+'-06-30','Saldo contributi sull’eccedenza '+(y-1),prev.C.ecc-prev.aC.g-prev.aC.n,'inps',y+'|sC')}
+      add(y+'-06-30','1° acconto contributi eccedenza '+y,aC.g,'inps',y+'|aC1');add(y+'-11-30','2° acconto contributi eccedenza '+y,aC.n,'inps',y+'|aC2')}
+    if(s.cassa==='cp'&&prev)add(y+'-06-30','Contributi cassa '+(y-1)+' (data secondo la tua cassa)',prev.C.tot,'inps',y+'|sC');
+    // bolli
+    const q=bolliQ(y);let a=[...q];if(q[0]+q[1]<=5000){a[2]+=q[0]+q[1];a[0]=a[1]=0}else if(q[0]<=5000){a[1]+=q[0];a[0]=0}
+    if(prev){const pq=bolliQ(y-1)[3];add(febEnd(y),'Bolli fatture 4° trimestre '+(y-1),pq,'bollo',y+'|b4')}
+    add(y+'-05-31','Bolli fatture 1° trimestre',a[0],'bollo',y+'|b1');add(y+'-09-30','Bolli fatture '+(q[0]<=5000&&a[0]===0&&a[1]?'1° e 2° trimestre':'2° trimestre'),a[1],'bollo',y+'|b2');add(y+'-11-30','Bolli fatture fino al 3° trimestre',a[2],'bollo',y+'|b3');
+    plan.sort((x,z)=>x.d<z.d?-1:x.d>z.d?1:0);
+    // contributi versati nell'anno (deducibili)
+    let D=0,reg=0;for(const p of plan)if(p.k==='inps'){const v=paid(p.key);D+=v??p.amt;if(v!==null)reg++}
+    for(const e of d.e)if(e.t==='u'&&e.ut==='inps'&&!e.pk&&yOf(e.d)===y){D+=+e.amt||0;reg++}
+    const al=s.startup&&y<sy+5?5:15,imp=Math.max(0,R-D),I=imp*al/100;
+    let sp=0,bol=0;for(const e of d.e){if(e.t==='u'&&e.ut==='spesa'&&yOf(e.d)===y)sp+=+e.amt||0;if(e.t==='f'&&e.de&&yOf(e.de)===y)bol+=+e.bollo||0}
+    const o={y,R0,R,k,C,D,reg,al,imp,I,aI,aC,plan,sp,bol,months:months(y),sy};if(!extra)memo[y]=o;return o}
+  return{Y,paid,sy,g}}
+
+/* ---- archivio ---- */
+let DB=null,UID=null,MODE='local';
+const LS={get(k){try{return JSON.parse(localStorage.getItem('piva:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('piva:'+k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem('piva:'+k)}catch(e){}}};
+const ref=k=>DB.collection('data/users/'+UID).doc(k);
+const IDB={p:null,open(){if(this.p)return this.p;this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('conti-piva',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return this.p},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('kv',mode),st=t.objectStore('kv'),r=fn(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  get(k){return this.tx('readonly',s=>s.get(k))},set(k,v){return this.tx('readwrite',s=>s.put(v,k))},del(k){return this.tx('readwrite',s=>s.delete(k))}};
+const KV={async get(k){try{const v=await IDB.get(k);if(v!==undefined&&v!==null)return v;const o=LS.get(k);if(o!==null&&o!==undefined){try{await IDB.set(k,o)}catch(e){}}return o}catch(e){return LS.get(k)}},
+  async set(k,v){try{await IDB.set(k,v)}catch(e){if(!LS.set(k,v))throw new Error('Spazio esaurito su questo dispositivo.')}},
+  async del(k){try{await IDB.del(k)}catch(e){}LS.del(k)}};
+const S={async get(k){if(MODE==='db'){const s=await ref(k).get();return s.exists?JSON.parse(JSON.stringify(s.data())):null}return KV.get(k)},
+  async set(k,v){if(MODE==='db')return ref(k).set(v);return KV.set(k,v)},
+  async del(k){if(MODE==='db')return ref(k).delete();return KV.del(k)}};
+let cur=null,chain=Promise.resolve(),tmr=null;
+function save(){clearTimeout(tmr);$('#savedTxt').textContent='Salvataggio…';tmr=setTimeout(()=>{const snap=JSON.parse(JSON.stringify(cur.data)),id=cur.id;chain=chain.then(()=>S.set('acc-'+id,snap)).then(()=>{$('#savedTxt').textContent='Salvato.'},e=>{$('#savedTxt').textContent='Non salvato: '+(e&&e.message||'errore');toast('Salvataggio non riuscito: riprova.')})},350)}
+
+function flushNow(){if(!cur||!tmr)return;clearTimeout(tmr);tmr=null;const snap=JSON.parse(JSON.stringify(cur.data)),id=cur.id;chain=chain.then(()=>S.set('acc-'+id,snap)).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});addEventListener('pagehide',flushNow);
+async function pbk(pw,salt){const en=new TextEncoder(),key=await crypto.subtle.importKey('raw',en.encode(pw),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:en.encode(salt),iterations:150000,hash:'SHA-256'},key,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const defData=()=>({v:1,s:{nome:'',inizio:today(),ateco:'',ateco25:'',atecoDesc:'',gruppo:'',cassa:'gs',gsAl:'piena',rid:'0',cpAl:'',cpMin:'',rivalsa:false,startup:true,dip:'',esonero:false,avv:'7',bcDef:true,excl:[],done:{},onb:false},e:[]});
+
+/* ---- accesso ---- */
+let reg=false;
+function setTab(r){reg=r;$('#tLogin').setAttribute('aria-pressed',!r);$('#tReg').setAttribute('aria-pressed',r);$('#aPw2W').hidden=!r;$('#aPw').autocomplete=r?'new-password':'current-password';$('#aErr').textContent='';if(!$('#aGo').disabled)$('#aGo').textContent=r?'Crea account':'Accedi'}
+$('#tLogin').onclick=()=>setTab(false);$('#tReg').onclick=()=>setTab(true);
+$('#authForm').addEventListener('submit',async ev=>{ev.preventDefault();const er=$('#aErr');er.textContent='';
+  const ph=$('#aPhone').value.replace(/\D/g,''),pw=$('#aPw').value;
+  if(ph.length<8||ph.length>15){er.textContent='Inserisci un numero di telefono valido.';return}
+  if(pw.length<6){er.textContent='La password deve avere almeno 6 caratteri.';return}
+  $('#aGo').disabled=true;
+  try{const acc=(await S.get('accounts'))||{list:{}};
+    if(reg){if($('#aPw2').value!==pw){er.textContent='Le due password non coincidono.';return}
+      if(acc.list[ph]){er.textContent='Esiste già un account con questo numero: accedi.';return}
+      const salt=rnd();acc.list[ph]={salt,h:await pbk(pw,salt),c:today()};await S.set('accounts',acc);
+      const data=defData();await S.set('acc-'+ph,data);await keep(ph);open(ph,data)}
+    else{const a=acc.list[ph];if(!a||await pbk(pw,a.salt)!==a.h){er.textContent='Numero o password non corretti.';return}
+      const data=(await S.get('acc-'+ph))||defData();await keep(ph);open(ph,data)}
+  }catch(e){er.textContent='Qualcosa non ha funzionato: '+(e&&e.message||'riprova.')}
+  finally{$('#aGo').disabled=false}});
+function open(id,data){data.s={...defData().s,...data.s};data.e=data.e||[];cur={id,data};$('#aPw').value=$('#aPw2').value='';
+  try{sessionStorage.setItem('piva:who',id)}catch(e){}
+  $('#auth').hidden=true;$('#app').hidden=false;$('#who').textContent='+'+id.replace(/(\d{3})(?=\d)/g,'$1 ');
+  const sy=yOf(data.s.inizio)||new Date().getFullYear(),cy=new Date().getFullYear();selY=Math.max(cy,sy);fillSettings();render();if(!data.s.onb)wizOpen();else dueToast()}
+async function keep(ph){try{if($('#aStay').checked){await S.set('session',{id:ph,t:Date.now()});LS.set('session',{id:ph})}else{await S.del('session');LS.del('session')}}catch(e){}}
+function logout(){if(typeof wizClose==='function')wizClose();cur=null;S.del('session').catch(()=>{});LS.del('session');try{sessionStorage.removeItem('piva:who')}catch(e){}$('#app').hidden=true;$('#auth').hidden=false;setTab(false)}
+$('#logout').onclick=$('#logout2').onclick=logout;
+
+/* ---- interfaccia ---- */
+let selY=new Date().getFullYear(),view='pan',editF=null,editU=null;
+$$('.tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.view').forEach(v=>v.hidden=v.id!=='v-'+view);render()});
+$('#yearSel').onchange=e=>{selY=+e.target.value;render()};
+function modal(t,b,extra,okTxt){return new Promise(res=>{$('#mT').textContent=t;$('#mB').textContent=b;$('#mX').innerHTML=extra||'';$('#mOk').textContent=okTxt||'Conferma';$('#modal').hidden=false;
+  const done=v=>{$('#modal').hidden=true;$('#mOk').onclick=$('#mNo').onclick=null;res(v)};$('#mOk').onclick=()=>done(true);$('#mNo').onclick=()=>done(false);setTimeout(()=>($('#mX input')||$('#mOk')).focus(),30)})}
+let tT;function toast(t,undo,lab){$('#toastT').textContent=t;$('#toastB').hidden=!undo;$('#toastB').textContent=lab||'Annulla';$('#toastB').onclick=()=>{undo();$('#toast').hidden=true};$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('#toast').hidden=true,6000)}
+
+function render(){if(!cur)return;const d=cur.data,c=makeCalc(d),cy=new Date().getFullYear();
+  const ys=[];for(let y=Math.min(c.sy,cy);y<=Math.max(c.sy,cy)+1;y++)ys.push(y);if(!ys.includes(selY))selY=ys.includes(cy)?cy:ys[0];
+  $('#yearSel').innerHTML=ys.map(y=>`<option${y===selY?' selected':''}>${y}</option>`).join('');
+  if(view==='pan'){renderPan(c);renderPig(c)}if(view==='mov')renderMov();if(view==='sca')renderSca(c);if(view==='imp')renderAcc();if(view==='pro')renderPro(c);if(view==='lst')renderLst();if(view==='cli')renderCli();if(view==='dic')renderDic(c)}
+
+function renderPan(c){const d=cur.data,s=d.s,o=c.Y(selY),W=$('#warns');let w='';
+  if(!c.g)w+='<p class="alert">Imposta il codice ATECO nelle Impostazioni: senza il coefficiente di redditività non posso calcolare le tasse.</p>';
+  if(!o){$('#hNet').textContent='–';$('#hSub').textContent='La partita IVA risulta aperta dopo il '+selY+'.';$('#kv').innerHTML='';$('#calcT').innerHTML='';$('#bars').innerHTML='';W.innerHTML=w;return}
+  const prevR=selY>c.sy?c.Y(selY-1).R0:0,tax=o.I+o.C.tot,net=o.R0-tax-o.sp-o.bol;
+  const EX={soc:'hai quote in una società di persone, associazione professionale o impresa familiare',srl:'controlli una SRL con un’attività simile alla tua',exdat:'lavori soprattutto per un datore di lavoro attuale o degli ultimi 2 anni',estero:'non sei residente in Italia',ric85:'l’anno prima hai incassato più di 85.000 €'};
+  if((s.excl||[]).length)w+='<p class="alert">Attenzione: '+s.excl.map(k=>EX[k]).filter(Boolean).join('; ')+'. In questi casi di solito non puoi usare il forfettario: parlane con un commercialista prima di aprire, perché questi calcoli potrebbero non valere.</p>';
+  if(s.regime==='ord')w+='<p class="alert">Hai impostato il regime ordinario: le fatture escono con IVA, ma tasse, contributi e scadenze di questa app valgono solo per il forfettario.</p>';
+  w+=dueBanner(c);
+  if(+s.dip>35000)w+='<p class="alert">Con più di 35.000 € di reddito da lavoro dipendente o pensione nell’anno prima non puoi applicare il forfettario, salvo che il rapporto sia cessato.</p>';
+  if(prevR>85000)w+=`<p class="alert">Nel ${selY-1} hai incassato più di 85.000 €: dal ${selY} esci dal forfettario e questi calcoli non valgono più.</p>`;
+  if(o.R0>100000)w+='<p class="alert">Hai superato 100.000 €: esci dal forfettario subito e devi applicare l’IVA dall’operazione che ha fatto superare la soglia.</p>';
+  else if(o.R0>85000)w+=`<p class="alert">Hai superato 85.000 €: resti nel forfettario fino a fine ${selY}, dal ${selY+1} passi all’ordinario.</p>`;
+  W.innerHTML=w;
+  $('#hLab').textContent=selY<new Date().getFullYear()?'Nel '+selY+' ti sono rimasti in tasca':'Nel '+selY+' ti restano in tasca';
+  $('#hNet').textContent=eur0(net);
+  $('#hSub').textContent=o.R0?`Su ${eur0(o.R0)} incassati vanno ${eur0(tax)} tra imposta e contributi: accantona il ${Math.round(tax/o.R0*100)}% di ogni incasso.`:(c.g?'Nessun incasso registrato per quest’anno. Aggiungi una fattura in Movimenti.':'');
+  const pct=Math.min(100,o.R0/100000*100);$('#sBar').style.width=pct+'%';$('#sTxt').textContent=eur0(o.R0)+' su 85.000 €';
+  $('#sNote').textContent=o.R0<=85000?'Ti mancano '+eur0(85000-o.R0)+' alla soglia. La linea rossa segna 85.000 €; la barra piena è 100.000 €.':'Oltre la soglia: leggi l’avviso qui sotto.';
+  let daI=0;for(const e of d.e)if(e.t==='f'&&!e.di&&e.de&&yOf(e.de)<=selY)daI+=ricF(e);
+  $('#kv').innerHTML=[['Imposta sostitutiva ('+o.al+'%)',o.I],['Contributi '+CN[s.cassa],o.C.tot],['Spese registrate',o.sp,'spesa'],['Fatture ancora da incassare',daI,'pend']].map(([a,b,g])=>g?`<button type="button" class="lnk" data-goflt="${g}" style="padding:0;text-align:left;min-height:0">${esc(a)} ›</button><span class="num r nw">${eur0(b)}</span>`:`<span>${esc(a)}</span><span class="num r nw">${eur0(b)}</span>`).join('');
+  {let n=0;for(const e of d.e)if(e.t==='f'&&!e.di)n++;$('#lgPend').textContent='Da incassare'+(n?' ('+n+')':'')+' ›'}
+  // barre mensili
+  const mm=Array(12).fill(0),ms=Array(12).fill(0),bc={};let tasse=0;
+  for(const e of d.e){if(e.t==='f'&&e.di&&yOf(e.di)===selY)mm[mOf(e.di)-1]+=ricF(e);
+    if(e.t==='u'&&yOf(e.d)===selY){if(e.ut==='spesa'){ms[mOf(e.d)-1]+=+e.amt||0;const c=e.cat||'altro';bc[c]=(bc[c]||0)+(+e.amt||0)}else tasse+=+e.amt||0}}
+  const mx=Math.max(...mm,...ms,1),kk=v=>v?(v>=1000?Math.round(v/100)/10+'k':Math.round(v)):'';
+  $('#bars').innerHTML=mm.map((v,i)=>`<button type="button" class="bm" data-m="${i}" aria-pressed="${selM===i}" aria-label="${MESI[i]}: entrate ${eur0(v)}, spese ${eur0(ms[i])}"><small>${kk(v)}</small><div class="pr" style="height:82%"><span style="height:${v/mx*100}%"></span><span class="sp" style="height:${ms[i]/mx*100}%"></span></div><small>${MESI[i]}</small></button>`).join('');mDet(mm,ms);
+  const cl=Object.entries(bc).sort((a,b)=>b[1]-a[1]),cmx=cl.length?cl[0][1]:1;
+  $('#catTxt').textContent=o.sp?`Hai speso ${eur0(o.sp)} nel ${selY}, il ${o.R0?Math.round(o.sp/o.R0*100):0}% di quanto hai incassato.`:'';
+  $('#cats').innerHTML=cl.length?cl.map(([c,v])=>`<div class="cat"><span>${esc(catN(c))}</span><span class="r nw num">${eur0(v)}</span><div class="m"><i style="width:${v/cmx*100}%"></i></div></div>`).join(''):'<p class="empty small" style="margin:0">Nessuna spesa registrata. Aggiungila da Movimenti → Spesa.</p>';
+  $('#cash').innerHTML=[['Entrate incassate',o.R0],['− Spese',o.sp],['− Tasse e contributi già pagati',tasse],['− Bolli sulle fatture',o.bol]].map(([a,b])=>`<span>${a}</span><span class="r nw">${eur(b)}</span>`).join('')+`<span><strong>= Soldi rimasti finora</strong></span><span class="num r nw">${eur0(o.R0-o.sp-tasse-o.bol)}</span><span class="small mut" style="grid-column:1/-1">Il numero grande in alto toglie invece tutte le tasse e i contributi che maturano sull'anno, anche quelli da pagare dopo.</span>`;
+  const now=new Date(),cy=now.getFullYear();let pj='';
+  if(selY===cy&&o.R0>0){const st=selY===c.sy?new Date(s.inizio):new Date(cy,0,1),el=(now-st)/864e5,tot=(new Date(cy,11,31)-st)/864e5+1;
+    if(el>20){const p=o.R0/el*tot;pj=`A questo ritmo chiudi il ${cy} con circa ${eur0(p)} incassati${p>85000?': sopra la soglia di 85.000 €':''}.`}}
+  $('#projTxt').textContent=pj||'Incassi registrati per mese di pagamento.';
+  sim(c,o);
+  const rows=[['Incassato nell’anno',eur(o.R0),'Compensi, rivalsa e bolli addebitati, alla data d’incasso'],
+   ['× coefficiente '+(c.g?c.g.c:0)+'%',eur(o.R),c.g?c.g.n:'ATECO mancante'],
+   ['− contributi versati nell’anno',eur(o.D),o.reg?'Pagamenti registrati più quelli previsti':'Pagamenti previsti nelle Scadenze, finché non li registri'],
+   ['= reddito imponibile',eur(o.imp),''],
+   ['Imposta sostitutiva '+o.al+'%',eur(o.I),o.al===5?'Aliquota agevolata fino al '+(c.sy+4):'Aliquota ordinaria del forfettario'],
+   ['Contributi di competenza '+selY,eur(o.C.tot),o.C.txt+(o.months<12?' · '+o.months+(o.months===1?' mese':' mesi')+' di attività':'')]];
+  $('#calcT').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}<div class="hint">${esc(r[2])}</div></td><td class="r nw num" style="font-size:18px">${esc(r[1])}</td></tr>`).join('')}
+function sim(c,o){const x=Math.max(0,+$('#simIn').value||0);if(!o||!x){$('#simOut').innerHTML='Te ne restano <strong class="num" style="font-size:26px">–</strong><br><span class="mut small">Scrivi quanto pensi di incassare e vedi quanto ti resta dopo imposta e contributi.</span>';return}
+  const o2=c.Y(selY,x),dt=(o2.I+o2.C.tot)-(o.I+o.C.tot);
+  $('#simOut').innerHTML=`Te ne restano <strong class="num" style="font-size:26px">${eur0(x-dt)}</strong><br><span class="mut small">${eur0(dt)} vanno in imposta e contributi: il ${Math.round(dt/x*100)}% di questo incasso.</span>`}
+$('#simIn').oninput=()=>{if(cur){const c=makeCalc(cur.data);sim(c,c.Y(selY))}};
+
+/* movimenti */
+const CAT=[['attr','Attrezzatura e strumenti'],['merce','Materiali e merce'],['soft','Software e abbonamenti'],['tel','Telefono e internet'],['trasp','Auto, carburante e trasporti'],['locale','Affitto, locale e utenze'],['form','Formazione e libri'],['pubb','Pubblicità e marketing'],['prof','Commercialista, banca e servizi'],['abb','Abbigliamento da lavoro'],['altro','Altro']];
+const catN=k=>(CAT.find(c=>c[0]===k)||CAT[CAT.length-1])[1];
+$('#xC').innerHTML=CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+let mode='f',editS=null;
+function setMode(m){mode=m;[['f','#mF','#fF'],['s','#mS','#fS'],['u','#mU','#fU']].forEach(([k,b,f])=>{$(b).setAttribute('aria-pressed',m===k);$(f).hidden=m!==k})}
+$('#mF').onclick=()=>setMode('f');$('#mS').onclick=()=>setMode('s');$('#mU').onclick=()=>setMode('u');
+function resetS(){editS=null;const c=$('#xC').value;$('#fS').reset();$('#xC').value=c||'attr';$('#xD').value=today();$('#xCancel').hidden=true;$('#xSave').textContent='Salva spesa';$('#xImgH').textContent='Facoltativa. Dal telefono puoi scattarla al momento.';
+  if(cur){const fs=[...new Set(cur.data.e.filter(e=>e.ut==='spesa'&&e.forn).map(e=>e.forn))].slice(-40);$('#xFl').innerHTML=fs.map(f=>`<option value="${esc(f)}">`).join('')}}
+$('#xCancel').onclick=resetS;
+$('#fS').addEventListener('submit',async ev=>{ev.preventDefault();const amt=r2($('#xA').value);if(!amt||!$('#xD').value){toast('Servono data e importo.');return}
+  const e={t:'u',ut:'spesa',d:$('#xD').value,amt,cat:$('#xC').value,forn:$('#xF').value.trim(),desc:$('#xDesc').value.trim()},L=cur.data.e,file=$('#xImg').files[0];
+  if(file){$('#xSave').disabled=true;$('#xImgH').textContent='Salvo la foto…';try{const du=await compressImg(file);if(!du)throw new Error('big');const iid=rnd();await S.set('img-'+iid,{d:du});e.img=iid}
+    catch(er){toast('Non sono riuscito a salvare la foto: la spesa la salvo senza.')}finally{$('#xSave').disabled=false}}
+  if(editS){const i=L.findIndex(x=>x.id===editS);L[i]={...L[i],...e}}else L.push({id:rnd(),...e});save();resetS();toast(e.img?'Spesa e scontrino salvati.':'Spesa salvata.');render()});
+function fCalc(){const s=cur.data.s,imp=r2($('#fI').value),riv=s.cassa==='gs'&&s.rivalsa?r2(imp*.04):0,bollo=imp+riv>77.47?2:0,bc=$('#fBc').value==='1';return{imp,riv,bollo,bc,tot:imp+riv+(bc?bollo:0)}}
+function fPrev(){if(!cur)return;const f=fCalc(),ini=cur.data.s.inizio,de=$('#fDe').value,di=$('#fDi').value,pre=ini&&((de&&de<ini)||(di&&di<ini));$('#fTot').innerHTML=(pre?`<span class="warn"><strong>La data è prima dell\u2019apertura della partita IVA (${fmtD(ini)})</strong>: questa fattura non entrerà nei calcoli. Controlla la data o la data di apertura in Impostazioni.</span><br>`:'')+`Totale fattura <strong>${eur(f.tot)}</strong>`+(f.riv?` · rivalsa INPS ${eur(f.riv)}`:'')+(f.bollo?` · bollo 2 €${f.bc?' addebitato':' a tuo carico'}`:'')+'<br><span class="small mut">Senza IVA: operazione in regime forfettario.</span>'}
+['#fI','#fBc','#fDe','#fDi'].forEach(i=>$(i).addEventListener('input',fPrev));
+function resetF(){editF=null;$('#fF').reset();$('#fDe').value=today();if(cur){$('#fN').value=nextNum(yOf(today()));$('#fCl').innerHTML=CL().map(c=>`<option value="${esc(c.nome)}">`).join('')}if(cur)$('#fBc').value=cur.data.s.bcDef===false?'0':'1';$('#fCancel').hidden=true;$('#fSave').textContent='Salva fattura';fPrev()}
+function resetU(){editU=null;$('#fU').reset();$('#uD').value=today();$('#uCancel').hidden=true;$('#uSave').textContent='Salva uscita'}
+$('#fCancel').onclick=resetF;$('#uCancel').onclick=resetU;
+$('#fF').addEventListener('submit',ev=>{ev.preventDefault();const f=fCalc();
+  if(!f.imp||!$('#fDe').value){toast('Servono data di emissione e compenso.');return}
+  if($('#fDi').value&&$('#fDi').value<$('#fDe').value){toast('L’incasso non può precedere l’emissione.');return}
+  const cl=CL().find(c=>c.nome===$('#fC').value.trim());const e={t:'f',n:$('#fN').value.trim(),cli:$('#fC').value.trim(),cid:cl?cl.id:undefined,de:$('#fDe').value,di:$('#fDi').value,imp:f.imp,riv:f.riv,bollo:f.bollo,bc:f.bc};
+  const L=cur.data.e;if(editF){const i=L.findIndex(x=>x.id===editF);L[i]={...L[i],...e}}else L.push({id:rnd(),...e});
+  save();resetF();afterInvoice(e);render()});
+$('#fU').addEventListener('submit',ev=>{ev.preventDefault();const amt=r2($('#uA').value);if(!amt||!$('#uD').value){toast('Servono data e importo.');return}
+  const e={t:'u',ut:$('#uT').value,d:$('#uD').value,amt,desc:$('#uDesc').value.trim()};const L=cur.data.e;
+  if(editU){const i=L.findIndex(x=>x.id===editU);L[i]={...L[i],...e}}else L.push({id:rnd(),...e});save();resetU();toast('Uscita salvata.');render()});
+const UT={inps:'Contributi',imposta:'Imposta',bollo:'Bolli',spesa:'Spesa'};
+let flt='',movM=null,selM=null;$('#flt').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;flt=b.dataset.f;$$('#flt button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMov()};
+const kindOf=e=>e.t==='f'?'f':e.ut==='spesa'?'spesa':'tax';
+function renderMov(){$('#movY').textContent=selY;const q=$('#q').value.trim().toLowerCase(),L=cur.data.e.filter(e=>e.t==='f'?(yOf(e.di)===selY||yOf(e.de)===selY||(!e.di&&yOf(e.de)<selY)):yOf(e.d)===selY)
+  .filter(e=>!flt||kindOf(e)===flt).filter(e=>movM===null||mOf(e.t==='f'?(e.di||e.de):e.d)-1===movM&&yOf(e.t==='f'?(e.di||e.de):e.d)===selY)
+  .filter(e=>!q||[e.n,e.cli,e.desc,e.forn,UT[e.ut],e.ut==='spesa'?catN(e.cat):''].join(' ').toLowerCase().includes(q)).sort((a,b)=>((b.t==='f'?b.di||b.de:b.d)>(a.t==='f'?a.di||a.de:a.d)?1:-1));
+  let ti=0,ts=0,tt=0;for(const e of L){if(e.t==='f'){if(yOf(e.di)===selY)ti+=ricF(e)}else if(e.ut==='spesa')ts+=+e.amt||0;else tt+=+e.amt||0}
+  $('#movTot').innerHTML=(movM!==null?`<strong>Solo ${MESI_L[movM]} ${selY}</strong> · <button class="lnk" id="allM" style="padding:0;min-height:0">mostra tutto l\u2019anno</button><br>`:'')+`Incassato <strong>${eur(ti)}</strong> · Spese <strong>${eur(ts)}</strong> · Tasse pagate <strong>${eur(tt)}</strong>`;
+  if(!L.length){$('#list').innerHTML=`<div class="empty"><p style="margin-top:0">Nessun movimento${flt?' di questo tipo':''} nel ${selY}.</p><p class="small mut" style="margin-bottom:0">Aggiungi un'entrata o una spesa dal modulo, oppure prova l'app con i dati di esempio dalle Impostazioni.</p></div>`;return}
+  $('#list').innerHTML=L.map(rowH).join('')}
+const rowH=e=>e.t==='f'?`<div class="entry"><div><strong>Fattura ${esc(e.n||'senza numero')}</strong> <span class="mut">${esc(e.cli)}</span><div class="small mut">Emessa ${fmtD(e.de)} · ${e.di?'<span class="chip ok">incassata '+fmtD(e.di)+'</span>':'<span class="chip">da incassare</span>'}</div></div><div class="num r nw" style="font-size:18px">${eur(ricF(e))}</div><div class="acts">${e.di?'':`<button class="lnk" data-a="inc" data-id="${esc(e.id)}">Incassata</button>`}${e.lines?`<button class="lnk" data-a="vedi" data-id="${esc(e.id)}">Vedi fattura</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
+  :e.ut==='spesa'?`<div class="entry"><div><strong>${esc(e.desc||catN(e.cat))}</strong> <span class="mut">${esc(e.forn)}</span><div class="small mut">${fmtD(e.d)} · <span class="chip">${esc(catN(e.cat))}</span></div></div><div class="num r nw" style="font-size:18px">−${eur(e.amt)}</div><div class="acts">${e.img?`<button class="lnk" data-a="img" data-id="${esc(e.id)}">Scontrino</button>`:''}<button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`
+  :`<div class="entry"><div><strong>${esc(UT[e.ut])}</strong> <span class="mut">${esc(e.desc)}</span><div class="small mut">${fmtD(e.d)}</div></div><div class="num r nw" style="font-size:18px">−${eur(e.amt)}</div><div class="acts"><button class="lnk" data-a="ed" data-id="${esc(e.id)}">Modifica</button><button class="lnk" data-a="del" data-id="${esc(e.id)}">Elimina</button></div></div>`;
+$('#q').oninput=renderMov;
+$('#movTot').onclick=ev=>{if(ev.target.id==='allM'){movM=null;renderMov()}};
+const MESI_L=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+let lstK='f',lstM=null;
+function goList(k,m){lstK=k;lstM=m??null;$('#lQ').value='';$('#lCat').value='';view='lst';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected','false'));$$('.view').forEach(v=>v.hidden=v.id!=='v-lst');render();window.scrollTo(0,0)}
+$('#lBack').onclick=()=>$('.tabs [data-v=pan]').click();
+$('#lQ').oninput=()=>renderLst();$('#lCat').onchange=()=>renderLst();
+$('#lAdd').onclick=()=>{if(lstK!=='spesa'){goFat(null);return}$('.tabs [data-v=mov]').click();setMode(lstK==='spesa'?'s':'f');window.scrollTo(0,0);setTimeout(()=>(lstK==='spesa'?$('#xA'):$('#fN')).focus(),50)};
+$('#lMon').onclick=ev=>{if(ev.target.id==='lAll'){lstM=null;renderLst()}};
+function renderLst(){if(lstK==='pend')return renderPend();const isF=lstK==='f',q=norm($('#lQ').value.trim());$('#lCat').hidden=isF;
+  if(!isF&&!$('#lCat').options.length)$('#lCat').innerHTML='<option value="">Tutte le categorie</option>'+CAT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+  const cat=$('#lCat').value,dt=e=>isF?e.di:e.d;
+  let L=cur.data.e.filter(e=>isF?e.t==='f'&&e.di&&yOf(e.di)===selY:e.t==='u'&&e.ut==='spesa'&&yOf(e.d)===selY);
+  if(lstM!==null)L=L.filter(e=>mOf(dt(e))-1===lstM);if(cat)L=L.filter(e=>(e.cat||'altro')===cat);
+  if(q)L=L.filter(e=>norm([e.n,e.cli,e.desc,e.forn,isF?'':catN(e.cat)].join(' ')).includes(q));
+  L.sort((a,b)=>dt(b)>dt(a)?1:dt(b)<dt(a)?-1:0);
+  const val=e=>isF?ricF(e):+e.amt||0,tot=L.reduce((s,e)=>s+val(e),0);
+  const pend=isF?cur.data.e.filter(e=>e.t==='f'&&!e.di&&e.de&&yOf(e.de)<=selY).filter(e=>!q||norm([e.n,e.cli].join(' ')).includes(q)):[];
+  $('#lH').textContent=(isF?'Entrate ':'Spese ')+selY;$('#lTot').textContent=(isF?'':'−')+eur0(tot);
+  $('#lSub').textContent=L.length+(isF?(L.length===1?' fattura incassata':' fatture incassate'):(L.length===1?' spesa':' spese'))+(isF&&pend.length?' · '+pend.length+' da incassare':'');
+  $('#lAdd').textContent=isF?'+ Crea fattura':'+ Nuova spesa';
+  $('#lMon').innerHTML=lstM!==null?`<span class="chip">Solo ${MESI_L[lstM]}</span> <button class="lnk" id="lAll" style="padding:0 4px;min-height:0">mostra tutto l\u2019anno</button>`:'';
+  let html='';
+  if(pend.length&&lstM===null)html+=`<p class="note" style="margin-top:14px">Hai ${pend.length} ${pend.length===1?'fattura':'fatture'} da incassare per ${eur0(pend.reduce((s,e)=>s+ricF(e),0))}. <button class="lnk" data-goflt="pend" style="padding:0;min-height:0">Vedi da incassare ›</button></p>`;
+  const by={};for(const e of L){const m=mOf(dt(e))-1;(by[m]=by[m]||[]).push(e)}
+  for(const m of Object.keys(by).map(Number).sort((a,b)=>b-a)){const s=by[m].reduce((t,e)=>t+val(e),0);
+    html+=`<h3 style="margin:22px 0 0;display:flex;justify-content:space-between;gap:10px"><span>${MESI_L[m][0].toUpperCase()+MESI_L[m].slice(1)}</span><span class="nw">${isF?'':'−'}${eur0(s)}</span></h3>`+by[m].map(rowH).join('')}
+  $('#lst').innerHTML=html||`<div class="empty" style="margin-top:14px"><p style="margin:0">${isF?'Nessuna entrata incassata':'Nessuna spesa'}${lstM!==null?' in '+MESI_L[lstM]:''} nel ${selY}.</p></div>`}
+async function afterInvoice(e){const s=cur.data.s,dt=e.di||e.de,y=yOf(dt);
+  if(flt&&flt!=='f'){flt='';$$('#flt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===''))}
+  if(movM!==null&&(y!==selY||mOf(dt)-1!==movM))movM=null;
+  if(s.inizio&&dt<s.inizio){render();if(await modal('Fattura prima dell\u2019apertura','La fattura è del '+fmtD(dt)+', ma la partita IVA risulta aperta dal '+fmtD(s.inizio)+': così non entra nei calcoli. Vuoi spostare la data di apertura al '+fmtD(e.de)+'?','','Sposta l\u2019apertura')){s.inizio=e.de;$('#sIni').value=e.de;save();setHints();if(y!==selY)selY=y;render();toast('Apertura spostata al '+fmtD(e.de)+': la fattura ora è nei calcoli.',()=>goList(e.di?'f':'pend'),'Vedi')}return}
+  if(y!==selY){toast('Fattura salvata nel '+y+' (stai guardando il '+selY+').',()=>{selY=y;goList(e.di?'f':'pend')},'Vai al '+y);return}
+  toast(e.di?'Fattura salvata: è nelle entrate di '+MESI_L[mOf(e.di)-1]+'.':'Fattura salvata tra quelle da incassare.',()=>goList(e.di?'f':'pend'),e.di?'Vedi entrate':'Vedi')}
+function renderPend(){const q=norm($('#lQ').value.trim());$('#lCat').hidden=true;$('#lMon').innerHTML='';
+  let L=cur.data.e.filter(e=>e.t==='f'&&!e.di);if(q)L=L.filter(e=>norm([e.n,e.cli].join(' ')).includes(q));L.sort((a,b)=>a.de<b.de?-1:1);
+  const tot=L.reduce((s,e)=>s+ricF(e),0),old=L.filter(e=>e.de<addDays(today(),-30));
+  $('#lH').textContent='Da incassare';$('#lTot').textContent=eur0(tot);$('#lAdd').textContent='+ Crea fattura';
+  $('#lSub').textContent=L.length?L.length+(L.length===1?' fattura emessa e non ancora pagata':' fatture emesse e non ancora pagate')+(old.length?' · '+old.length+' da più di 30 giorni':''):'';
+  $('#lst').innerHTML=L.length?(old.length?`<h3 style="margin:18px 0 0" class="warn">Da più di 30 giorni · ${eur0(old.reduce((s,e)=>s+ricF(e),0))}</h3>`+old.map(rowH).join(''):'')+
+    (L.length>old.length?`<h3 style="margin:22px 0 0">Recenti</h3>`+L.filter(e=>!old.includes(e)).map(rowH).join(''):'')+'<p class="hint" style="margin-top:14px">Quando ti pagano tocca “Incassata” e scegli la data: la fattura passa nelle entrate di quel mese.</p>'
+    :'<div class="empty" style="margin-top:14px"><p style="margin:0">Nessuna fattura da incassare: ti hanno pagato tutto.</p></div>'}
+$('#lst').addEventListener('click',ev=>{const g=ev.target.closest('[data-goflt]');if(g)goList(g.dataset.goflt)});
+function goMov(f,m){flt=f||'';movM=m??null;$$('#flt button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===flt));$('.tabs [data-v=mov]').click();window.scrollTo(0,0)}
+$('#v-pan').addEventListener('click',ev=>{const g=ev.target.closest('[data-goflt]');if(g){goList(g.dataset.goflt);return}
+  const b=ev.target.closest('.bm');if(b){const m=+b.dataset.m;selM=selM===m?null:m;renderPan(makeCalc(cur.data));return}
+  const d=ev.target.closest('[data-gom]');if(d){if(d.dataset.f)goList(d.dataset.f,+d.dataset.gom);else goMov('',+d.dataset.gom)}});
+function mDet(mm,ms){const el=$('#mDet');if(selM===null){el.innerHTML='';return}const m=selM;
+  el.innerHTML=`<div class="note"><strong>${MESI_L[m][0].toUpperCase()+MESI_L[m].slice(1)} ${selY}</strong><div class="kv" style="margin-top:8px;font-size:15px"><span>Entrate</span><span class="r nw">${eur(mm[m])}</span><span>Spese</span><span class="r nw">${eur(ms[m])}</span><span><strong>Differenza</strong></span><span class="r nw"><strong>${eur(mm[m]-ms[m])}</strong></span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" data-gom="${m}" data-f="f">Entrate del mese</button><button type="button" data-gom="${m}" data-f="spesa">Spese del mese</button><button type="button" data-gom="${m}" data-f="">Tutti i movimenti</button></div></div>`}
+async function markInc(e){const s=cur.data.s,def=today()<e.de?e.de:today();
+  const ok=await modal('Quando ti hanno pagato?','Fattura '+(e.n||'senza numero')+(e.cli?' · '+e.cli:'')+' · '+eur(ricF(e))+'. Nel forfettario conta la data in cui arrivano i soldi.',`<label for="mDi">Data di incasso</label><input id="mDi" type="date" value="${def}" min="${esc(e.de)}"><p class="hint" id="mDiH"></p>`,'Segna incassata');
+  if(!ok)return;const di=($('#mDi').value||def);if(di<e.de){toast('L\u2019incasso non può essere prima dell\u2019emissione.');return}
+  e.di=di;save();const y=yOf(di);
+  if(s.inizio&&di<s.inizio)toast('Attenzione: l\u2019incasso è prima dell\u2019apertura della partita IVA ('+fmtD(s.inizio)+') e non entra nei calcoli.');
+  else if(y!==selY)toast('Incassata il '+fmtD(di)+': la trovi nelle entrate del '+y+'.',()=>{selY=y;goList('f')},'Vai al '+y);
+  else toast('Incassata il '+fmtD(di)+': ora è nelle entrate.');render()}
+const listClick=ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const L=cur.data.e,i=L.findIndex(x=>x.id===b.dataset.id),e=L[i];if(!e)return;
+  if(b.dataset.a==='img'){showImg(e.img);return}if(b.dataset.a==='vedi'){goFat(e.id,null,true);return}if(b.dataset.a==='ed'&&e.lines){goFat(e.id);return}
+  if(b.dataset.a==='ed'&&view==='lst')$('.tabs [data-v=mov]').click();
+  if(b.dataset.a==='inc'){markInc(e);return}
+  if(b.dataset.a==='del'){L.splice(i,1);save();render();toast('Movimento eliminato.',()=>{L.splice(i,0,e);save();render()})}
+  if(b.dataset.a==='ed'){if(e.t==='f'){setMode('f');editF=e.id;$('#fN').value=e.n||'';$('#fC').value=e.cli||'';$('#fDe').value=e.de||'';$('#fDi').value=e.di||'';$('#fI').value=e.imp;$('#fBc').value=e.bc?'1':'0';$('#fCancel').hidden=false;$('#fSave').textContent='Aggiorna fattura';fPrev()}
+    else if(e.ut==='spesa'){setMode('s');editS=e.id;$('#xD').value=e.d;$('#xA').value=e.amt;$('#xC').value=e.cat||'altro';$('#xF').value=e.forn||'';$('#xDesc').value=e.desc||'';$('#xCancel').hidden=false;$('#xSave').textContent='Aggiorna spesa'}
+    else{setMode('u');editU=e.id;$('#uT').value=e.ut;$('#uD').value=e.d;$('#uA').value=e.amt;$('#uDesc').value=e.desc||'';$('#uCancel').hidden=false;$('#uSave').textContent='Aggiorna uscita'}window.scrollTo({top:0,behavior:'smooth'})}};
+$('#list').onclick=listClick;$('#lst').onclick=listClick;
+
+/* scadenze */
+const KN={imposta:'Imposta',inps:'Contributi',bollo:'Bolli',credito:'A credito'};
+function renderSca(c){const o=c.Y(selY);$('#scaH').textContent='Scadenze '+selY;
+  if(!o||!o.plan.length){$('#scaT').innerHTML=`<tr><td colspan="4" class="mut">Nessun versamento previsto nel ${selY}${o&&selY===c.sy?': nel primo anno non ci sono acconti, si paga tutto a giugno dell’anno dopo':''}.</td></tr>`}
+  else $('#scaT').innerHTML=o.plan.map(p=>{const pd=c.paid(p.key);return`<tr><td class="nw">${fmtD(p.d)}</td><td>${esc(p.t)} <span class="chip">${KN[p.k]}</span>${p.k==='credito'?'<div class="hint">Puoi usarlo in compensazione nel modello F24.</div>':''}</td><td class="r nw num">${eur(Math.abs(p.amt))}</td><td>${p.k==='credito'?'':pd!==null?'<span class="chip ok">pagato '+eur(pd)+'</span>':`<button class="lnk" data-pk="${esc(p.key)}">Segna pagato</button>`}</td></tr>`}).join('');
+  const n=c.Y(selY+1);$('#scaH2').textContent='Previsione '+(selY+1)+', su quanto hai incassato finora nel '+selY;
+  $('#scaT2').innerHTML=n&&n.plan.length?n.plan.filter(p=>p.d.slice(5)>='06-30'||p.key.endsWith('fx4')||p.key.endsWith('b4')).map(p=>`<tr><td class="nw">${fmtD(p.d)}</td><td>${esc(p.t)}</td><td class="r nw num">${eur(Math.abs(p.amt))}</td></tr>`).join(''):'<tr><td colspan="3" class="mut">Nessun versamento previsto.</td></tr>'}
+$('#scaT').onclick=ev=>{const b=ev.target.closest('button[data-pk]');if(!b)return;const c=makeCalc(cur.data),p=c.Y(selY).plan.find(x=>x.key===b.dataset.pk);if(!p)return;
+  cur.data.e.push({id:rnd(),t:'u',ut:p.k,d:today()<p.d?today():p.d,amt:p.amt,desc:p.t,pk:p.key});save();render();toast('Pagamento registrato nelle uscite.')};
+
+/* impostazioni */
+const ALL=[];SEC.forEach(([r,n])=>{const[a,b]=r.split('-').map(Number);const it=[];DIV.forEach(([c,t])=>{if(+c>=a&&+c<=b){it.push({c,t,div:1});COMMON.forEach(([cc,tt])=>{if(cc.slice(0,2)===c)it.push({c:cc,t:tt})})}});ALL.push({sec:n,it})});
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+let AT=null,aMode='25';
+fetch('ateco.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  const B=j.b.map(([c,t])=>({c,t,n:norm(c+' '+t),d:c.replace(/\D/g,'')}));
+  AT={A:j.a.map(([c,t,m])=>({c,t,m:m.map(i=>B[i]),n:norm(c+' '+t),d:c.replace(/\D/g,'')})),B};
+  $('#aSrc').textContent='Elenco completo ISTAT: '+AT.A.length.toLocaleString('it-IT')+' codici ATECO 2025 e '+AT.B.length.toLocaleString('it-IT')+' codici ATECO 2007, con le corrispondenze dell’aggiornamento 2026. Il coefficiente si calcola sul codice 2007.';renderAteco()})
+  .catch(()=>{$('#aSrc').textContent='Elenco completo non disponibile: mostro settori e codici più usati (ATECO 2007).'});
+$('#aMd').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;aMode=b.dataset.m;$$('#aMd button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#aPick').innerHTML='';renderAteco()};
+const coefOf=c=>{const g=GR.find(z=>z.id===groupFor(c));return g?g.c:null};
+function renderAteco(){if(!AT)return renderAtecoBase();const q=norm($('#aQ').value.trim()),ws=q.split(/\s+/).filter(Boolean),qd=/^[\d.\s]+$/.test(q)?q.replace(/\D/g,''):'',s=cur?cur.data.s:{};
+  const L=aMode==='25'?AT.A:AT.B,hit=!q?[]:L.filter(x=>qd?x.d.startsWith(qd):ws.every(w=>x.n.includes(w)));
+  if(!q){$('#aL').innerHTML=`<p class="small mut" style="padding:12px;margin:0">Scrivi per cercare tra ${L.length.toLocaleString('it-IT')} codici${s.ateco25&&aMode==='25'?'. Il tuo codice 2025: <b>'+esc(s.ateco25)+'</b>':''}.</p>`;return}
+  if(!hit.length){$('#aL').innerHTML='<p class="small mut" style="padding:12px;margin:0">Nessun codice trovato. Prova con un’altra parola o con le prime cifre.</p>';return}
+  $('#aL').innerHTML=hit.slice(0,80).map(x=>{let side='';if(aMode==='25'){const cs=[...new Set((x.m.length?x.m:[x]).map(m=>coefOf(m.c)))];side=cs.join('/')+'%'}else side=coefOf(x.c)+'%';
+    const sel=aMode==='25'?x.c===s.ateco25:x.c===s.ateco;
+    return`<button type="button" role="option" data-c="${x.c}" aria-selected="${sel}"><b>${x.c}</b><span>${esc(x.t)}${aMode==='25'&&x.m.length?`<br><span class="small mut">ATECO 2007: ${x.m.map(m=>m.c).join(', ')}</span>`:''}</span><span class="small mut nw">${side}</span></button>`}).join('')
+    +(hit.length>80?`<p class="small mut" style="padding:10px 12px;margin:0">Altri ${hit.length-80} risultati: aggiungi una parola per restringere.</p>`:'')}
+function pick07(c,t){const s=cur.data.s;s.ateco=c;s.atecoDesc=t;s.gruppo='';$('#sAt').value=c;$('#sGr').value='';
+  const h=cHint(c);if(h&&s.cassa!==h&&!s.cassaSet){s.cassa=h;$('#sCa').value=h}setHints();fPrev();save()}
+function renderAtecoBase(){const q=norm($('#aQ').value.trim()),qd=q.replace(/[^\d]/g,''),cur0=cur?cur.data.s.ateco:'';let h='',n=0;
+  for(const s of ALL){const it=s.it.filter(x=>!q||(qd&&x.c.replace(/\D/g,'').startsWith(qd))||norm(x.t).includes(q)||(!qd&&norm(s.sec).includes(q)));if(!it.length)continue;
+    h+=`<div class="sec">${esc(s.sec)}</div>`+it.map(x=>{const g=GR.find(z=>z.id===groupFor(x.c));n++;return`<button type="button" role="option" data-c="${x.c}" data-t="${esc(x.t)}" aria-selected="${x.c===cur0}"><b>${x.c}</b><span>${x.div?'<em>Settore:</em> ':''}${esc(x.t)}</span><span class="small mut nw">${g?g.c+'%':''}</span></button>`}).join('')}
+  $('#aL').innerHTML=n?h:'<p class="small mut" style="padding:12px;margin:0">Nessun risultato. Scrivi il codice esatto nel campo qui sotto.</p>'}
+$('#aQ').addEventListener('input',renderAteco);
+$('#aL').onclick=ev=>{const b=ev.target.closest('button[data-c]');if(!b)return;const s=cur.data.s;
+  if(AT){const c=b.dataset.c;$('#aPick').innerHTML='';
+    if(aMode==='07'){const x=AT.B.find(z=>z.c===c);pick07(c,x.t);toast('Codice 2007 '+c+' impostato: calcoli aggiornati.')}
+    else{const x=AT.A.find(z=>z.c===c);s.ateco25=c;s.atecoDesc25=x.t;$('#sAt25').value=c;
+      if(x.m.length<=1){const m=x.m[0]||x;pick07(m.c,m.t);toast('Codice '+c+' impostato'+(x.m.length?', corrisponde al 2007 '+m.c:'')+'.')}
+      else{save();$('#aPick').innerHTML=`<div class="note" style="margin-top:10px"><strong>${esc(c)} corrisponde a ${x.m.length} codici ATECO 2007.</strong> Scegli quello che descrive cosa fai davvero:<div class="alist" style="margin-top:8px;background:var(--bg)">${x.m.map(m=>`<button type="button" data-p="${m.c}" aria-selected="${m.c===s.ateco}"><b>${m.c}</b><span>${esc(m.t)}</span><span class="small mut nw">${coefOf(m.c)}%</span></button>`).join('')}</div></div>`;
+        $('#aPick').scrollIntoView({block:'nearest',behavior:'smooth'})}}
+    renderAteco();return}s.ateco=b.dataset.c;s.atecoDesc=b.dataset.t;s.gruppo='';$('#sAt').value=s.ateco;$('#sGr').value='';
+  const h=cHint(s.ateco);if(h&&s.cassa!==h&&!s.cassaSet){s.cassa=h;$('#sCa').value=h}setHints();renderAteco();fPrev();save();toast('Codice '+s.ateco+' impostato: calcoli aggiornati.')};
+$('#aPick').onclick=ev=>{const b=ev.target.closest('button[data-p]');if(!b||!AT)return;const m=AT.B.find(z=>z.c===b.dataset.p);pick07(m.c,m.t);$('#aPick').innerHTML='';toast('Codice 2007 '+m.c+' impostato: coefficiente '+coefOf(m.c)+'%.');renderAteco()};
+const F={sReg:'regime',sCpI:'cpInt',myNome:'myNome',myPIVA:'myPIVA',myCF:'myCF',myInd:'myInd',myCap:'myCap',myCitta:'myCitta',myProv:'myProv',myMail:'myMail',myIban:'myIban',sAvv:'avv',sNome:'nome',sIni:'inizio',sAt:'ateco',sAt25:'ateco25',sGr:'gruppo',sCa:'cassa',sGs:'gsAl',sRid:'rid',sCpA:'cpAl',sCpM:'cpMin',sDip:'dip'};
+$('#sGr').innerHTML='<option value="">Automatico dal codice ATECO</option>'+GR.map(g=>`<option value="${g.id}">${g.c}% · ${esc(g.n)} (${g.ex})</option>`).join('');
+function fillSettings(){const s=cur.data.s;for(const[id,k]of Object.entries(F))$('#'+id).value=s[k]??'';$('#sRiv').value=s.rivalsa?'1':'0';$('#sEs').value=s.esonero?'1':'0';$('#sSt').value=s.startup?'1':'0';$('#aQ').value='';setHints();renderAteco();resetF();resetS();resetU()}
+function setHints(){const s=cur.data.s,a=groupFor(s.ateco),g=GR.find(x=>x.id===a);
+  $('#sAtH').textContent=(s.ateco25&&s.atecoDesc25?'2025: '+s.atecoDesc25+'. ':'')+(g?(s.atecoDesc?'2007: '+s.atecoDesc+'. ':'')+'Rientra in: '+g.n+', coefficiente '+g.c+'%.'+(s.gruppo&&s.gruppo!==a?' Stai usando un gruppo scelto a mano.':''):'Scegli dall’elenco o scrivi il codice: il coefficiente si imposta da solo.');
+  const h=s.gruppo?CASSA_HINT[s.gruppo]:cHint(s.ateco);$('#sCaH').textContent=h&&h!==s.cassa?'Per questo gruppo di solito si usa: '+CN[h]+'. Dipende da cosa fai davvero: chiedi conferma.':'';
+  $$('[data-c]').forEach(el=>el.hidden=!el.dataset.c.split(' ').includes(s.cassa))}
+$('#sCa').addEventListener('change',()=>{cur.data.s.cassaSet=true});
+$('#sAt').addEventListener('input',()=>{cur.data.s.atecoDesc=((COMMON.find(x=>x[0]===$('#sAt').value.trim())||[])[1])||''});
+$('#set').addEventListener('input',ev=>{if(ev.target.id==='aQ')return;const s=cur.data.s;for(const[id,k]of Object.entries(F))s[k]=$('#'+id).value;s.rivalsa=$('#sRiv').value==='1';s.esonero=$('#sEs').value==='1';s.startup=$('#sSt').value==='1';if(!s.inizio)s.inizio=today();setHints();fPrev();save()});
+$('#set').addEventListener('submit',e=>e.preventDefault());
+function renderAcc(){$('#accTxt').innerHTML=`Account <strong>${esc($('#who').textContent)}</strong>. `+(MODE==='db'?'I dati sono salvati nel tuo spazio privato su Claude: li vedi solo tu, anche da altri dispositivi.':'I dati sono salvati solo in questo browser.');$('#bk').value=JSON.stringify(cur.data)}
+$('#bkDl').onclick=async()=>{const ok=await saveFile('Backup conti partita IVA '+today()+'.json',JSON.stringify(cur.data));toast(ok?'Backup scaricato: tienilo su Drive o mandalo per email.':'Download annullato.')};
+$('#bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(cur.data));toast('Backup copiato.')}catch(e){$('#bk').select();toast('Seleziona il testo e copialo a mano.')}};
+$('#bkImp').onclick=async()=>{let d;try{d=JSON.parse($('#bk').value);if(!d||typeof d!=='object'||!d.s||!Array.isArray(d.e))throw 0}catch(e){toast('Il testo non è un backup valido.');return}
+  if(!await modal('Importare il backup?','Sostituisce impostazioni e movimenti di questo account.','','Importa'))return;
+  d.e=d.e.filter(x=>x&&(x.t==='f'||x.t==='u')).map(x=>({...x,id:String(x.id||rnd())}));cur.data={v:1,s:{...defData().s,...d.s},e:d.e,c:Array.isArray(d.c)?d.c:[],pig:Array.isArray(d.pig)?d.pig:[]};save();fillSettings();render();toast('Backup importato.')};
+$('#sample').onclick=async()=>{if(cur.data.e.length&&!await modal('Aggiungere dati di esempio?','Aggiungo alcune fatture e una spesa di esempio ai tuoi movimenti. Potrai eliminarle una per una.','','Aggiungi'))return;
+  const y=selY,cm=y===new Date().getFullYear()?new Date().getMonth()+1:12,s=cur.data.s;if(!s.ateco){s.ateco='62.10.00'}if(!s.inizio||s.inizio>y+'-01-05')s.inizio=y+'-01-01';
+  const am=[1800,2400,1500,3200,2100,2750,1900,2600,3000,2200,2500,2800];
+  for(let m=1;m<=cm;m++){const de=y+'-'+pad(m)+'-05',di=m<cm?y+'-'+pad(m)+'-25':'',imp=am[m-1],riv=s.cassa==='gs'&&s.rivalsa?r2(imp*.04):0;
+    cur.data.e.push({id:rnd(),t:'f',n:m+'/'+y,cli:'Cliente esempio '+'ABC'[m%3],de,di,imp,riv,bollo:2,bc:true,ex:true})}
+  const sx=[['attr',890,'Computer portatile (esempio)','MediaWorld',2],['soft',12.99,'Abbonamento software (esempio)','Canva',0],['tel',9.99,'Ricarica telefono (esempio)','Iliad',0],['trasp',60,'Benzina (esempio)','Eni',0],['form',35,'Libro di formazione (esempio)','Feltrinelli',4],['pubb',80,'Sponsorizzata social (esempio)','Meta',6],['prof',300,'Commercialista (esempio)','Studio Rossi',3]];
+  for(const[cat,amt,desc,forn,mo]of sx){const ms=mo?[mo]:Array.from({length:cm},(_,i)=>i+1);for(const m of ms)if(m<=cm)cur.data.e.push({id:rnd(),ex:true,t:'u',ut:'spesa',cat,amt,desc,forn,d:y+'-'+pad(m)+'-12'})}
+  save();fillSettings();render();toast('Dati di esempio aggiunti.')};
+$('#delAcc').onclick=async()=>{const ok=await modal('Eliminare l’account?','Per confermare scrivi la password. Tutti i dati vengono cancellati.','<label for="mPw">Password</label><input id="mPw" type="password" autocomplete="current-password">','Elimina');
+  if(!ok)return;const pw=$('#mPw').value;try{const acc=(await S.get('accounts'))||{list:{}},a=acc.list[cur.id];
+    if(!a||await pbk(pw,a.salt)!==a.h){toast('Password non corretta: account non eliminato.');return}
+    delete acc.list[cur.id];await chain;await S.set('accounts',acc);await S.del('acc-'+cur.id);logout();$('#aErr').textContent='Account eliminato. Puoi crearne uno nuovo.'}catch(e){toast('Eliminazione non riuscita: riprova.')}};
+
+/* ---- file e librerie ---- */
+let lastDic=null;
+async function saveFile(name,data){try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data});return true}}catch(e){if(e&&e.code==='declined')return false}
+  try{const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}catch(e){return false}}
+function loadLib(src,glob){return new Promise((res,rej)=>{if(window[glob])return res(window[glob]);const s=document.createElement('script');s.src=src;s.onload=()=>window[glob]?res(window[glob]):rej(new Error('lib'));s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
+async function compressImg(file){const url=URL.createObjectURL(file);try{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});
+  let mx=1400,q=.68,out='';for(let k=0;k<7;k++){const w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,mx/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));
+    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',q);if(out.length<230000)return out;mx*=.8;q=Math.max(.4,q-.07)}return null}finally{URL.revokeObjectURL(url)}}
+async function showImg(iid){let d=null;try{d=await S.get('img-'+iid)}catch(e){}const ok=d&&typeof d.d==='string'&&d.d.startsWith('data:image/jpeg;base64,');
+  modal('Scontrino',ok?'':'Foto non trovata.','<div id="imgBox" style="max-height:65vh;overflow:auto;margin-top:6px"></div>','Chiudi').then(()=>{});$('#mNo').hidden=true;
+  if(ok){const im=document.createElement('img');im.src=d.d;im.alt='Foto dello scontrino';im.style.cssText='width:100%;height:auto;border-radius:8px';$('#imgBox').appendChild(im)}
+  const r=()=>{$('#mNo').hidden=false;$('#mOk').removeEventListener('click',r)};$('#mOk').addEventListener('click',r)}
+
+/* ---- esempi ---- */
+const isSample=e=>e.ex||/^Cliente esempio/.test(e.cli||'')||/\(esempio\)/.test(e.desc||'');
+$('#unsample').onclick=async()=>{const n=cur.data.e.filter(isSample).length;if(!n){toast('Non ci sono dati di esempio.');return}
+  if(!await modal('Eliminare i dati di esempio?','Tolgo '+n+' movimenti di esempio. I tuoi movimenti restano.','','Elimina'))return;
+  cur.data.e=cur.data.e.filter(e=>!isSample(e));save();render();toast('Dati di esempio eliminati.')};
+
+/* ---- clienti ---- */
+const CL=()=>cur.data.c||(cur.data.c=[]);
+const CFM={cNome:'nome',cTipo:'tipo',cCF:'cf',cPIVA:'piva',cInd:'ind',cCap:'cap',cCitta:'citta',cProv:'prov',cMail:'mail',cSdi:'sdi'};
+let editC=null,cliRet=null;
+function resetC(){editC=null;$('#cliF').reset();$('#cliH').textContent='Nuovo cliente';$('#cCancel').hidden=!cliRet;$('#cSave').textContent=cliRet?'Salva e torna alla fattura':'Salva cliente'}
+$('#cCancel').onclick=()=>{if(cliRet){const r=cliRet;cliRet=null;goFat(r.id,null,false,true)}else resetC()};
+$('#cliF').addEventListener('submit',ev=>{ev.preventDefault();const c={};for(const[id,k]of Object.entries(CFM))c[k]=$('#'+id).value.trim();
+  if(!c.nome){toast('Serve almeno il nome del cliente.');return}c.cf=c.cf.toUpperCase();c.prov=c.prov.toUpperCase();
+  const L=CL();let id=editC;if(editC){const i=L.findIndex(x=>x.id===editC);L[i]={...L[i],...c}}else{id=rnd();L.push({id,...c})}
+  for(const e of cur.data.e)if(e.cid===id)e.cli=c.nome;save();
+  if(cliRet){const r=cliRet;cliRet=null;resetC();goFat(r.id,id,false,true);toast('Cliente salvato.');return}
+  resetC();renderCli();toast('Cliente salvato.')});
+$('#cQ').oninput=()=>renderCli();
+function cliTot(id){let y=0,a=0,n=0;for(const e of cur.data.e)if(e.t==='f'&&e.cid===id){n++;if(e.di){a+=ricF(e);if(yOf(e.di)===selY)y+=ricF(e)}}return{y,a,n}}
+function renderCli(){const q=norm($('#cQ').value.trim()),L=CL().filter(c=>!q||norm([c.nome,c.cf,c.piva,c.citta].join(' ')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'it'));
+  $('#cliL').innerHTML=L.length?L.map(c=>{const t=cliTot(c.id);return`<div class="entry"><div><strong>${esc(c.nome)}</strong> <span class="chip">${c.tipo==='az'?'Azienda':'Privato'}</span><div class="small mut">${esc([c.piva?'P.IVA '+c.piva:'',c.cf?'CF '+c.cf:'',c.citta].filter(Boolean).join(' · '))}</div><div class="small">${t.n} ${t.n===1?'fattura':'fatture'} · incassati ${eur0(t.y)} nel ${selY}, ${eur0(t.a)} in tutto</div></div><div></div>
+    <div class="acts"><button class="lnk" data-ca="fat" data-id="${esc(c.id)}">Crea fattura</button><button class="lnk" data-ca="ed" data-id="${esc(c.id)}">Modifica</button><button class="lnk" data-ca="del" data-id="${esc(c.id)}">Elimina</button></div></div>`}).join('')
+    :'<div class="empty"><p style="margin:0">Nessun cliente in rubrica. Aggiungilo dal modulo: poi lo scegli dalla lista quando fai una fattura.</p></div>'}
+$('#cliL').onclick=async ev=>{const b=ev.target.closest('button[data-ca]');if(!b)return;const L=CL(),i=L.findIndex(x=>x.id===b.dataset.id),c=L[i];if(!c)return;
+  if(b.dataset.ca==='fat'){goFat(null,c.id);return}
+  if(b.dataset.ca==='ed'){editC=c.id;for(const[id,k]of Object.entries(CFM))$('#'+id).value=c[k]||'';$('#cliH').textContent='Modifica cliente';$('#cCancel').hidden=false;$('#cSave').textContent='Aggiorna cliente';window.scrollTo({top:0,behavior:'smooth'});return}
+  if(b.dataset.ca==='del'){if(!await modal('Eliminare '+c.nome+'?','Lo tolgo dalla rubrica. Le fatture già fatte restano con il suo nome.','','Elimina'))return;L.splice(i,1);save();renderCli()}};
+
+/* ---- fatture ---- */
+function nextNum(y){let m=0;for(const e of cur.data.e)if(e.t==='f'&&e.n){const r=/^\s*(\d+)\s*\/\s*(\d{4})\s*$/.exec(e.n);if(r&&+r[2]===y)m=Math.max(m,+r[1])}return(m+1)+'/'+y}
+const isProf=s=>s.cassa==='gs'||s.cassa==='cp';
+function invCalc(s,rows,cl){const forf=s.regime!=='ord',imp=r2(rows.reduce((t,r)=>t+(+r.q||0)*(+r.p||0),0)),riv=s.cassa==='gs'&&s.rivalsa?r2(imp*.04):0,ip=s.cassa==='cp'?(+s.cpInt||4):0,integr=r2(imp*ip/100);
+  const iva=forf?0:r2((imp+riv+integr)*.22),bollo=forf&&imp+riv+integr>77.47?2:0,bc=s.bcDef!==false,rit=!forf&&isProf(s)&&cl&&cl.tipo==='az'?r2((imp+riv)*.2):0;
+  const tot=r2(imp+riv+integr+iva+(bc?bollo:0)),dic=[];
+  if(forf){dic.push('Operazione senza applicazione dell’IVA, effettuata ai sensi dell’art. 1, commi da 54 a 89, della Legge n. 190/2014 (regime forfettario).');
+    if(isProf(s))dic.push('Compenso non soggetto a ritenuta d’acconto ai sensi dell’art. 1, comma 67, della Legge n. 190/2014.');
+    if(bollo)dic.push('Imposta di bollo da 2,00 € assolta in modo virtuale ai sensi del D.M. 17 giugno 2014.')}
+  if(riv)dic.push('Rivalsa INPS del 4% ai sensi dell’art. 1, comma 212, della Legge n. 662/1996.');
+  if(integr)dic.push('Contributo integrativo del '+String(ip).replace('.',',')+'% dovuto alla cassa di previdenza'+(s.cpNome?' '+s.cpNome:'')+'.');
+  return{forf,imp,riv,integr,ip,iva,bollo,bc,rit,tot,netto:r2(tot-rit),dic}}
+let FT={id:null,rows:[]};
+function fatShow(pv){$('#fatEd').hidden=pv;$('#fatPv').hidden=!pv}
+function goFat(id,cid,preview,keep){view='fat';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected','false'));$$('.view').forEach(v=>v.hidden=v.id!=='v-fat');
+  const e=id?cur.data.e.find(x=>x.id===id):null;
+  if(!keep){FT={id:e?e.id:null,rows:e&&e.lines?e.lines.map(r=>({...r})):[{d:'',q:1,p:''}]};
+    $('#ftN').value=e?e.n:nextNum(yOf(today()));$('#ftD').value=e?e.de:today();$('#ftS').value=e&&e.scad?e.scad:addDays(today(),30);$('#ftNote').value=e&&e.note||''}
+  fillCliSel(cid||(e&&e.cid)||$('#ftC').value);$('#fatH').textContent=FT.id?'Modifica fattura '+$('#ftN').value:'Nuova fattura';$('#ftErr').textContent='';
+  const s=cur.data.s;$('#fatReg').textContent=(s.regime==='ord'?'Regime ordinario: IVA al 22%':'Regime forfettario: senza IVA')+' · '+(s.cassa==='gs'?'Gestione separata'+(s.rivalsa?', con rivalsa INPS 4%':''):s.cassa==='cp'?'cassa professionale, con contributo integrativo del '+(s.cpInt||4)+'%':isImpresa(s)?CN[s.cassa]:'senza cassa')+'. Il modello si adatta da solo a queste impostazioni.';
+  ftRows();if(preview&&e)fatPreview(e);else fatShow(false);window.scrollTo(0,0)}
+function fillCliSel(sel){const L=CL().slice().sort((a,b)=>a.nome.localeCompare(b.nome,'it'));$('#ftC').innerHTML='<option value="">Scegli un cliente…</option>'+L.map(c=>`<option value="${esc(c.id)}"${c.id===sel?' selected':''}>${esc(c.nome)}</option>`).join('')}
+function ftRows(){$('#ftRows').innerHTML=FT.rows.map((r,i)=>`<div class="frow"><div class="fd"><label for="fr-d-${i}">Descrizione</label><input id="fr-d-${i}" data-i="${i}" data-k="d" value="${esc(r.d)}" placeholder="es. Consulenza d’immagine"></div><div><label for="fr-q-${i}">Quantità</label><input id="fr-q-${i}" data-i="${i}" data-k="q" type="number" inputmode="decimal" min="0" step="1" value="${esc(r.q)}"></div><div><label for="fr-p-${i}">Prezzo (€)</label><input id="fr-p-${i}" data-i="${i}" data-k="p" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r.p)}"></div><button type="button" data-rm="${i}" aria-label="Togli riga"${FT.rows.length<2?' disabled':''}>×</button></div>`).join('');ftTot()}
+$('#ftRows').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.k){FT.rows[+t.dataset.i][t.dataset.k]=t.value;ftTot()}});
+$('#ftRows').addEventListener('click',ev=>{const b=ev.target.closest('[data-rm]');if(b){FT.rows.splice(+b.dataset.rm,1);ftRows()}});
+$('#ftAdd').onclick=()=>{FT.rows.push({d:'',q:1,p:''});ftRows();$('#fr-d-'+(FT.rows.length-1)).focus()};
+$('#ftC').onchange=ftTot;
+function ftTot(){const s=cur.data.s,cl=CL().find(c=>c.id===$('#ftC').value),k=invCalc(s,FT.rows,cl),L=[['Imponibile',k.imp]];
+  if(k.riv)L.push(['Rivalsa INPS 4%',k.riv]);if(k.integr)L.push(['Contributo integrativo '+k.ip+'%',k.integr]);if(!k.forf)L.push(['IVA 22%',k.iva]);if(k.bollo)L.push(['Marca da bollo'+(k.bc?'':' (a tuo carico)'),k.bc?k.bollo:0]);
+  L.push(['Totale fattura',k.tot]);if(k.rit)L.push(['Ritenuta d’acconto 20%',-k.rit],['Netto a pagare',k.netto]);
+  $('#ftTot').innerHTML='<div class="kv" style="font-size:15px">'+L.map(([a,b],i)=>`<span>${i===L.length-1?'<strong>'+esc(a)+'</strong>':esc(a)}</span><span class="r nw">${i===L.length-1?'<strong>'+eur(b)+'</strong>':eur(b)}</span>`).join('')+'</div>'+(k.rit?'<p class="small mut" style="margin:8px 0 0">Il cliente è un’azienda: con il regime ordinario trattiene il 20% e lo versa al fisco per te.</p>':'')}
+$('#ftNewC').onclick=()=>{cliRet={id:FT.id};$('.tabs [data-v=cli]').click();resetC();$('#cNome').focus()};
+$('#mkFat').onclick=()=>goFat(null);
+$('#fatBack').onclick=()=>$('.tabs [data-v=mov]').click();
+$('#ftSave').onclick=()=>{const s=cur.data.s,cid=$('#ftC').value,cl=CL().find(c=>c.id===cid),rows=FT.rows.filter(r=>(r.d||'').trim()&&+r.p>0).map(r=>({d:r.d.trim(),q:+r.q||1,p:r2(r.p)}));
+  if(!cl){$('#ftErr').textContent='Scegli un cliente, o aggiungilo con “+ Nuovo cliente”.';return}
+  if(!rows.length){$('#ftErr').textContent='Scrivi almeno una prestazione con descrizione e prezzo.';return}
+  const n=$('#ftN').value.trim(),de=$('#ftD').value;if(!n||!de){$('#ftErr').textContent='Servono numero e data.';return}
+  if(cur.data.e.some(x=>x.t==='f'&&x.n===n&&x.id!==FT.id)){$('#ftErr').textContent='Esiste già una fattura numero '+n+'.';return}
+  const k=invCalc(s,rows,cl),L=cur.data.e,e={t:'f',n,de,cid,cli:cl.nome,lines:rows,imp:k.imp,riv:k.riv,integr:k.integr,iva:k.iva,rit:k.rit,bollo:k.bollo,bc:k.bc,forf:k.forf,scad:$('#ftS').value,note:$('#ftNote').value.trim(),
+    cl:{...cl},my:{nome:s.myNome,piva:s.myPIVA,cf:s.myCF,ind:s.myInd,cap:s.myCap,citta:s.myCitta,prov:s.myProv,mail:s.myMail,iban:s.myIban},dic:k.dic,ip:k.ip,tot:k.tot,netto:k.netto};
+  let id=FT.id;if(id){const i=L.findIndex(x=>x.id===id);e.di=L[i].di||'';L[i]={...L[i],...e}}else{id=rnd();L.push({id,di:'',...e})}FT.id=id;save();
+  fatPreview(L.find(x=>x.id===id));toast('Fattura '+n+' salvata tra quelle da incassare.')};
+function fatPreview(e){fatShow(true);const m=e.my||{},c=e.cl||{},rowsH=(e.lines||[]).map(r=>`<tr><td>${esc(r.d)}</td><td class="r">${esc(String(r.q).replace('.',','))}</td><td class="r nw">${eur(r.p)}</td><td class="r nw">${eur(r.q*r.p)}</td></tr>`).join('');
+  const T=[['Imponibile',e.imp]];if(e.riv)T.push(['Rivalsa INPS 4%',e.riv]);if(e.integr)T.push(['Contributo integrativo '+e.ip+'%',e.integr]);if(!e.forf)T.push(['IVA 22%',e.iva]);if(e.bollo&&e.bc)T.push(['Marca da bollo',e.bollo]);T.push(['Totale',e.tot]);if(e.rit)T.push(['Ritenuta d’acconto 20%',-e.rit],['Netto a pagare',e.netto]);
+  const miss=!m.nome||!(m.piva||m.cf);
+  $('#fatDoc').innerHTML=(miss?'<p class="alert">Mancano i tuoi dati: completali in Impostazioni, “I tuoi dati in fattura”, poi apri Modifica e salva di nuovo.</p>':'')+
+   `<div class="two"><div><strong style="font-size:16px">${esc(m.nome||'Il tuo nome')}</strong><div>${esc(m.ind||'')}</div><div>${esc([m.cap,m.citta,m.prov?'('+m.prov+')':''].filter(Boolean).join(' '))}</div><div>${m.piva?'P.IVA '+esc(m.piva):''}${m.cf?' · CF '+esc(m.cf):''}</div><div>${esc(m.mail||'')}</div></div>
+   <div><span class="mut small">Cliente</span><br><strong>${esc(c.nome||e.cli)}</strong><div>${esc(c.ind||'')}</div><div>${esc([c.cap,c.citta,c.prov?'('+c.prov+')':''].filter(Boolean).join(' '))}</div><div>${c.piva?'P.IVA '+esc(c.piva):''}${c.cf?(c.piva?' · ':'')+'CF '+esc(c.cf):''}</div><div class="small mut">${c.sdi?'Codice destinatario o PEC: '+esc(c.sdi):''}</div></div></div>
+   <h3>Fattura n. ${esc(e.n)} del ${fmtD(e.de)}</h3>
+   <table><thead><tr><th>Descrizione</th><th class="r">Q.tà</th><th class="r">Prezzo</th><th class="r">Importo</th></tr></thead><tbody>${rowsH}</tbody></table>
+   <table style="max-width:340px;margin:12px 0 0 auto"><tbody>${T.map(([a,b],i)=>`<tr><td>${i===T.length-1?'<strong>'+esc(a)+'</strong>':esc(a)}</td><td class="r nw">${i===T.length-1?'<strong>'+eur(b)+'</strong>':eur(b)}</td></tr>`).join('')}</tbody></table>
+   <div style="margin-top:16px" class="small">${(e.dic||[]).map(t=>`<p style="margin:0 0 6px">${esc(t)}</p>`).join('')}</div>
+   <div style="margin-top:10px"><strong>Pagamento</strong>: bonifico${m.iban?' su IBAN '+esc(m.iban):''}${e.scad?' entro il '+fmtD(e.scad):''}.</div>${e.note?`<p>${esc(e.note)}</p>`:''}`;
+  $('#pvInc').hidden=!!e.di;$('#pvInc').onclick=async()=>{await markInc(e);fatPreview(e)};$('#pvEd').onclick=()=>goFat(e.id);$('#pvPdf').onclick=()=>invPdf(e)}
+async function invPdf(e){const b=$('#pvPdf');b.disabled=true;b.textContent='Preparo il PDF…';
+  try{await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),m=e.my||{},c=e.cl||{},W=210,L=18,R=W-18;let y=20;
+    const T=(t,x,yy,o)=>doc.text(String(t),x,yy,o),money=n=>r2(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+    doc.setFont('helvetica','bold');doc.setFontSize(13);T(m.nome||'',L,y);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+    const sl=[m.ind,[m.cap,m.citta,m.prov?'('+m.prov+')':''].filter(Boolean).join(' '),[m.piva?'P.IVA '+m.piva:'',m.cf?'CF '+m.cf:''].filter(Boolean).join('  '),m.mail].filter(Boolean);sl.forEach((t,i)=>T(t,L,y+6+i*4.6));
+    const cx=118;doc.setFontSize(8.5);doc.setTextColor(110);T('Cliente',cx,y);doc.setTextColor(0);doc.setFontSize(10.5);doc.setFont('helvetica','bold');T(c.nome||e.cli||'',cx,y+5.5);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+    const cl=[c.ind,[c.cap,c.citta,c.prov?'('+c.prov+')':''].filter(Boolean).join(' '),[c.piva?'P.IVA '+c.piva:'',c.cf?'CF '+c.cf:''].filter(Boolean).join('  '),c.sdi?'Cod. dest./PEC '+c.sdi:''].filter(Boolean);cl.forEach((t,i)=>T(t,cx,y+10.5+i*4.6));
+    y+=Math.max(sl.length,cl.length+1)*4.6+16;doc.setFont('helvetica','bold');doc.setFontSize(15);T('Fattura n. '+e.n+' del '+fmtD(e.de),L,y);y+=9;
+    doc.setFontSize(9);doc.setFillColor(238,238,238);doc.rect(L,y-4.5,R-L,7,'F');T('Descrizione',L+2,y);T('Q.tà',128,y,{align:'right'});T('Prezzo',155,y,{align:'right'});T('Importo',R-2,y,{align:'right'});y+=7;doc.setFont('helvetica','normal');
+    for(const r of e.lines||[]){const d=doc.splitTextToSize(r.d,100);T(d,L+2,y);T(String(r.q).replace('.',','),128,y,{align:'right'});T(money(r.p),155,y,{align:'right'});T(money(r.q*r.p),R-2,y,{align:'right'});y+=d.length*4.4+2.5;doc.setDrawColor(220);doc.line(L,y-2.5,R,y-2.5)}
+    y+=4;const TT=[['Imponibile',e.imp]];if(e.riv)TT.push(['Rivalsa INPS 4%',e.riv]);if(e.integr)TT.push(['Contributo integrativo '+e.ip+'%',e.integr]);if(!e.forf)TT.push(['IVA 22%',e.iva]);if(e.bollo&&e.bc)TT.push(['Marca da bollo',e.bollo]);TT.push(['Totale',e.tot]);if(e.rit)TT.push(['Ritenuta d’acconto 20%',-e.rit],['Netto a pagare',e.netto]);
+    TT.forEach(([a,v],i)=>{const last=i===TT.length-1;doc.setFont('helvetica',last?'bold':'normal');doc.setFontSize(last?11:9.5);T(a,128,y);T(money(v),R-2,y,{align:'right'});y+=last?7:5.2});
+    y+=4;doc.setFont('helvetica','normal');doc.setFontSize(8.5);for(const t of e.dic||[]){const d=doc.splitTextToSize(t,R-L);T(d,L,y);y+=d.length*4+1.5}
+    y+=3;doc.setFontSize(9.5);const pay=doc.splitTextToSize('Pagamento: bonifico'+(m.iban?' su IBAN '+m.iban:'')+(e.scad?' entro il '+fmtD(e.scad):'')+'.',R-L);T(pay,L,y);y+=pay.length*4.6;
+    if(e.note){const d=doc.splitTextToSize(e.note,R-L);T(d,L,y+2);y+=d.length*4.6+2}
+    doc.setFontSize(7.5);doc.setTextColor(120);T('Copia di cortesia. La fattura valida ai fini fiscali è quella elettronica trasmessa tramite il Sistema di Interscambio.',L,285);
+    const ok=await saveFile('Fattura '+e.n.replace(/\//g,'-')+' '+(c.nome||e.cli||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,40)+'.pdf',doc.output('blob'));toast(ok?'PDF pronto.':'Download annullato.')}
+  catch(er){toast('Non riesco a creare il PDF adesso: controlla la connessione e riprova.')}finally{b.disabled=false;b.textContent='Scarica PDF'}}
+
+/* ---- salvadanaio ---- */
+const PIG=()=>cur.data.pig||(cur.data.pig=[]);
+const pigBal=()=>r2(PIG().reduce((s,x)=>s+(+x.amt||0),0));
+function renderPig(c){const box=$('#pigBox');if(!box||!cur)return;const G=groupDue(allDue(c)).filter(g=>g.open.length),nx=G[0],all=r2(G.reduce((s,g)=>s+g.tot,0)),bal=pigBal(),o=c.Y(new Date().getFullYear());
+  const pct=o&&o.R0?Math.round((o.I+o.C.tot)/o.R0*100):0,need=nx?nx.tot:0,cov=need?Math.min(100,bal/need*100):100;
+  box.innerHTML=`<div class="pig"><div><h2>Salvadanaio delle tasse</h2><p class="mut small" style="margin:6px 0 10px">Soldi che tieni da parte per imposta e contributi.${pct?' Accantona il '+pct+'% di ogni incasso.':''}</p><div class="num big" style="font-size:clamp(36px,6vw,56px)">${eur0(bal)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="pri" data-pg="in">Metti da parte</button><button data-pg="out">Preleva</button></div></div>
+    <div>${nx?`<strong>Prossimo F24: ${eur(nx.tot)} il ${fmtD(nx.d)}</strong><div class="meter" style="margin:10px 0 6px"><i style="width:${cov}%"></i></div><p style="margin:0">${bal>=need?'Coperto: hai già messo da parte abbastanza.':'Ti mancano <strong>'+eur(need-bal)+'</strong>.'}</p><p class="small mut" style="margin:6px 0 0">Nei prossimi 12 mesi servono in tutto circa ${eur0(all)}.</p>`:'<p style="margin:0">Nessun F24 in programma per ora.</p>'}
+    ${PIG().length?`<details style="margin-top:12px"><summary class="small">Movimenti del salvadanaio</summary>${PIG().slice(-8).reverse().map(x=>`<div class="small" style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)"><span>${fmtD(x.d)} · ${esc(x.note||(x.amt>0?'Messo da parte':'Prelievo'))}</span><span class="nw">${x.amt>0?'+':''}${eur(x.amt)}</span></div>`).join('')}</details>`:''}</div></div>`}
+$('#pigBox').addEventListener('click',async ev=>{const b=ev.target.closest('[data-pg]');if(!b)return;const inn=b.dataset.pg==='in';
+  const ok=await modal(inn?'Metti da parte':'Preleva dal salvadanaio',inn?'Quanto hai spostato sul conto o nel salvadanaio delle tasse?':'Quanto togli dal salvadanaio?','<label for="pgA">Importo (€)</label><input id="pgA" type="number" inputmode="decimal" min="0" step="0.01"><label for="pgN" style="margin-top:10px">Nota</label><input id="pgN" placeholder="facoltativa">',inn?'Aggiungi':'Preleva');
+  if(!ok)return;const a=r2($('#pgA').value);if(!a){toast('Scrivi un importo.');return}if(!inn&&a>pigBal()){toast('Nel salvadanaio ci sono solo '+eur(pigBal())+'.');return}
+  PIG().push({id:rnd(),d:today(),amt:inn?a:-a,note:$('#pgN').value.trim()});save();renderPig(makeCalc(cur.data));toast(inn?eur(a)+' messi da parte.':eur(a)+' prelevati.')});
+
+/* ---- esporta Excel ---- */
+async function exportXls(btn){const lab=btn.textContent;btn.disabled=true;btn.textContent='Preparo il file…';
+  try{const X=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX'),c=makeCalc(cur.data),y=selY,E=cur.data.e,s=cur.data.s;renderDic(c);
+    const wb=X.utils.book_new(),add=(n,rows,w)=>{const ws=X.utils.aoa_to_sheet(rows);if(w)ws['!cols']=w.map(x=>({wch:x}));X.utils.book_append_sheet(wb,ws,n)};
+    add('Riepilogo',[['Partita IVA '+y,''],['Nome',s.myNome||''],['P.IVA',s.myPIVA||''],['Regime',s.regime==='ord'?'Ordinario':'Forfettario'],['',''],['IMPOSTA',''],...(lastDic?lastDic.rI:[]),['',''],['CONTRIBUTI',''],...(lastDic?lastDic.rC:[])],[42,40]);
+    const F=E.filter(e=>e.t==='f'&&(yOf(e.di)===y||(!e.di&&yOf(e.de)<=y))).sort((a,b)=>(a.de>b.de?1:-1));
+    add('Entrate',[['Numero','Data emissione','Data incasso','Cliente','Compenso','Rivalsa INPS','Contr. integrativo','IVA','Bollo addebitato','Totale incassato (ricavo)','Stato'],...F.map(e=>[e.n||'',fmtD(e.de),fmtD(e.di),e.cli||'',e.imp||0,e.riv||0,e.integr||0,e.iva||0,e.bc?(e.bollo||0):0,r2(ricF(e)),e.di?'Incassata':'Da incassare'])],[10,14,14,28,12,12,14,10,12,18,13]);
+    const Sp=E.filter(e=>e.t==='u'&&e.ut==='spesa'&&yOf(e.d)===y).sort((a,b)=>a.d>b.d?1:-1);
+    add('Spese',[['Data','Categoria','Negozio o fornitore','Descrizione','Importo','Scontrino'],...Sp.map(e=>[fmtD(e.d),catN(e.cat),e.forn||'',e.desc||'',e.amt,e.img?'Sì (nell’app)':''])],[12,28,24,34,12,14]);
+    const Tx=E.filter(e=>e.t==='u'&&e.ut!=='spesa'&&yOf(e.d)===y).sort((a,b)=>a.d>b.d?1:-1);
+    add('Tasse e contributi',[['Data','Tipo','Descrizione','Importo'],...Tx.map(e=>[fmtD(e.d),UT[e.ut]||e.ut,e.desc||'',e.amt])],[12,14,44,12]);
+    add('Clienti',[['Nome','Tipo','Codice fiscale','Partita IVA','Indirizzo','CAP','Città','Prov.','Email','Cod. destinatario/PEC'],...CL().map(c=>[c.nome,c.tipo==='az'?'Azienda':'Privato',c.cf||'',c.piva||'',c.ind||'',c.cap||'',c.citta||'',c.prov||'',c.mail||'',c.sdi||''])]);
+    const buf=X.write(wb,{bookType:'xlsx',type:'array'});const ok=await saveFile('Conti partita IVA '+y+'.xlsx',new Blob([buf]));toast(ok?'File Excel pronto.':'Download annullato.')}
+  catch(er){toast('Non riesco a creare il file adesso: controlla la connessione e riprova.')}finally{btn.disabled=false;btn.textContent=lab}}
+$('#xlsBtn').onclick=e=>exportXls(e.currentTarget);$('#xlsBtn2').onclick=e=>exportXls(e.currentTarget);
+
+/* ---- aggiorna ---- */
+$('#refresh').onclick=async()=>{if(!cur)return;const b=$('#refresh');b.disabled=true;b.textContent='Aggiorno…';
+  try{clearTimeout(tmr);await S.set('acc-'+cur.id,JSON.parse(JSON.stringify(cur.data))).catch(()=>{});await chain;
+    const d=await S.get('acc-'+cur.id);if(d){d.s={...defData().s,...d.s};d.e=d.e||[];cur.data=d}
+    fillSettings();render();toast('Panoramica e calcoli aggiornati.')}
+  catch(e){render();toast('Calcoli aggiornati; dati online non raggiungibili.')}
+  finally{b.disabled=false;b.textContent='Aggiorna'}};
+/* ---- promemoria ---- */
+const addDays=(s,n)=>{const d=new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const isImpresa=s=>s.cassa==='art'||s.cassa==='com';
+function allDue(c){const s=cur.data.s,cy=new Date().getFullYear(),out=[];
+  for(let y=cy-1;y<=cy+1;y++){const o=c.Y(y);if(!o)continue;
+    for(const p of o.plan)if(p.k!=='credito')out.push({...p,money:1,done:c.paid(p.key)!==null});
+    const ad=(d,t,key,info)=>out.push({d,t,key,k:'adem',info,done:!!(s.done||{})[key]});
+    if(y-1>=c.sy)ad(y+'-10-31','Invia la dichiarazione dei redditi '+(y-1),y+'|dich','Modello Redditi PF con quadro LM e, per i contributi INPS, quadro RR.');
+    if(isImpresa(s)&&y>c.sy)ad(y+'-06-30','Diritto annuale Camera di commercio '+y,y+'|cciaa','Si paga con F24 insieme al saldo delle imposte.');
+    if(s.cassa==='art'&&y>c.sy)ad(y+'-02-16','Autoliquidazione INAIL '+y,y+'|inail','Premio assicurativo degli artigiani titolari: l’INAIL ti manda l’importo.');}
+  const f1=cy+'-01-01',f2=addDays(today(),-60),from=f1<f2?f1:f2,to=addDays(today(),400);
+  return out.filter(x=>x.d>=from&&x.d<=to&&!(x.done&&x.d<today())).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
+const urgent=c=>{const lim=addDays(today(),+cur.data.s.avv||7);return allDue(c).filter(x=>!x.done&&x.d<=lim)};
+function groupDue(L){const m=new Map();for(const x of L){if(!m.has(x.d))m.set(x.d,[]);m.get(x.d).push(x)}
+  return[...m].map(([d,it])=>{const mon=it.filter(x=>x.money),open=mon.filter(x=>!x.done);return{d,it,mon,open,tot:open.reduce((s,x)=>s+x.amt,0),allDone:it.every(x=>x.done)}})}
+const dLong=d=>+d.slice(8,10)+' '+MESI_L[+d.slice(5,7)-1]+' '+d.slice(0,4);
+function gTitle(g){const n=g.open.length;return n>1?'Un F24 da '+eur(g.tot):n===1?'F24 da '+eur(g.tot):g.it.filter(x=>!x.done).map(x=>x.t).join(' · ')}
+function dueBanner(c){const G=groupDue(urgent(c));if(!G.length)return'';const late=G.filter(g=>g.d<today()).length;
+  return`<div class="note" style="border:1.5px solid ${late?'var(--warn)':'var(--ink)'}"><strong>${late?'Scadenze passate da sistemare':'Scadenze in arrivo'}</strong>`+G.slice(0,3).map(g=>`<div class="small" style="margin-top:4px">${fmtD(g.d)} · ${esc(gTitle(g))}</div>`).join('')+`<button class="lnk" data-go="pro" style="padding:0;margin-top:4px">Vai ai promemoria</button></div>`}
+$('#warns').addEventListener('click',ev=>{if(ev.target.dataset.go)$(`.tabs [data-v=${ev.target.dataset.go}]`).click()});
+function dueToast(){const G=groupDue(urgent(makeCalc(cur.data)));if(G.length)toast(G.length===1?'Promemoria: '+fmtD(G[0].d)+', '+gTitle(G[0])+'.':'Hai '+G.length+' scadenze nei prossimi giorni.')}
+function renderPro(c){const s=cur.data.s,G=groupDue(allDue(c)),avv=+s.avv||7,lim=addDays(today(),avv);
+  $('#proSub').textContent=`Ogni data è un solo pagamento con F24, anche se contiene più voci. Avviso ${avv} giorni prima; gli importi sono stime su quanto hai registrato finora.`;
+  $('#proL').innerHTML=G.length?G.map(g=>{const cls=g.allDone?'':g.d<today()?'late':g.d<=lim?'soon':'';
+    return`<div class="due ${cls}"><div class="d">${g.d.slice(8,10)} ${MESI[+g.d.slice(5,7)-1]}<small>${g.d.slice(0,4)}</small></div><div class="t"><strong>${g.allDone?'Tutto fatto':esc(g.open.length?(g.open.length>1?'Un solo F24':'F24'):'Da fare')}</strong>${cls==='late'?'<div class="small">Scaduta: se non l’hai pagata, puoi rimediare col ravvedimento operoso.</div>':''}</div><div class="num r nw" style="font-size:20px">${g.open.length?eur(g.tot):''}</div>
+    <div class="x" style="flex-direction:column;align-items:stretch;gap:2px">${g.it.map(x=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:14px;${x.done?'opacity:.6':''}"><span>${x.money?'· ':'• '}${esc(x.t)}${x.info&&!x.money?`<br><span class="small mut">${esc(x.info)}</span>`:''}</span><span class="nw">${x.money?eur(x.amt):''}${x.done?' ✓':''}${!x.money&&!x.done?` <button class="lnk" data-dk="${esc(x.key)}" style="min-height:0;padding:0 0 0 6px">Fatto</button>`:''}</span></div>`).join('')}
+      ${g.open.length?`<div><button class="lnk" data-gd="${g.d}" style="padding:0">${g.open.length>1?'Segna tutto pagato':'Segna pagato'}</button></div>`:''}</div></div>`}).join(''):'<p class="empty">Nessuna scadenza nei prossimi mesi.</p>';
+  renderTodo();renderProf()}
+$('#proL').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const c=makeCalc(cur.data);
+  if(b.dataset.dk){(cur.data.s.done=cur.data.s.done||{})[b.dataset.dk]=true;save();render();return}
+  if(b.dataset.gd){const L=allDue(c).filter(z=>z.d===b.dataset.gd&&z.money&&!z.done);for(const x of L)cur.data.e.push({id:rnd(),t:'u',ut:x.k,d:today()<x.d?today():x.d,amt:x.amt,desc:x.t,pk:x.key});
+    const tot=r2(L.reduce((s,x)=>s+x.amt,0)),bal=pigBal(),take=r2(Math.min(bal,tot));if(take>0)PIG().push({id:rnd(),d:today(),amt:-take,note:'F24 del '+fmtD(b.dataset.gd)});
+    save();render();toast((L.length>1?L.length+' voci registrate come pagate':'Pagamento registrato')+(take>0?', '+eur(take)+' presi dal salvadanaio.':' nelle uscite.'))}};
+const icsEsc=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+$('#icsBtn').onclick=async()=>{const c=makeCalc(cur.data),avv=+cur.data.s.avv||7,st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=allDue(c).filter(x=>!x.done&&x.d>=today());if(!L.length){toast('Nessuna scadenza futura da aggiungere.');return}
+  const ev=groupDue(L).map(g=>{const d=g.d.replace(/-/g,''),e=addDays(g.d,1).replace(/-/g,''),sum=g.open.length?'Pagare F24: '+eur(g.tot):g.it.map(x=>x.t).join(' · '),desc=g.it.map(x=>'- '+x.t+(x.money?': '+eur(x.amt):'')).join('\n')+(g.open.length?'\nUn solo modello F24. Importi stimati dall\u2019app Conti Partita IVA.':'');
+    return['BEGIN:VEVENT','UID:scad-'+d+'-'+cur.id+'@conti-piva','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+e,'SUMMARY:'+icsEsc(sum),'DESCRIPTION:'+icsEsc(desc),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sum),'TRIGGER:-P'+avv+'D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sum),'TRIGGER:PT9H','END:VALARM','END:VEVENT'].join('\r\n')});
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Conti Partita IVA//IT','CALSCALE:GREGORIAN','X-WR-CALNAME:Scadenze partita IVA',...ev,'END:VCALENDAR'].join('\r\n');
+  try{if(!await saveFile('scadenze-partita-iva.ics',ics))throw{code:'declined'};
+    $('#icsTxt').textContent=ev.length+' scadenze nel file. Aprilo e scegli "Aggiungi tutti": se cambiano gli importi, scaricalo di nuovo e gli eventi si aggiornano.'}
+  catch(e){$('#icsTxt').textContent=e&&e.code==='declined'?'Download annullato.':'Da qui non riesco a scaricare il file: apri l’app da un browser o da un computer.'}};
+function todoList(){const s=cur.data.s,t=[],fut=s.inizio>=today();
+  if(fut)t.push(['apri','Apri la partita IVA scegliendo il regime forfettario','Modello AA9/12 all’Agenzia delle Entrate, online o tramite intermediario. '+(isImpresa(s)?'Per le imprese si fa tutto con la ComUnica.':'')]);
+  if(s.cassa==='gs')t.push(['gs','Iscriviti alla Gestione separata INPS','Domanda online sul sito INPS all’inizio dell’attività.']);
+  if(s.cassa==='art')t.push(['ci','Iscriviti al Registro imprese e all’Albo artigiani','Con la ComUnica alla Camera di commercio: attiva anche INPS e INAIL.']);
+  if(s.cassa==='com')t.push(['ci','Iscriviti al Registro imprese','Con la ComUnica alla Camera di commercio; serve anche la SCIA al Comune se apri un negozio o un locale.']);
+  if(s.cassa==='cp')t.push(['cp','Iscriviti alla tua cassa'+(s.cpNome?': '+s.cpNome:''),'Controlla sul sito della cassa scadenze e contributi minimi.']);
+  if(s.esonero)t.push(['eso','Chiedi all’INPS l’esonero per lavoro dipendente full time','Finché non è accolto, l’INPS ti chiede i contributi fissi.']);
+  if(String(s.rid)==='35')t.push(['r35','Chiedi all’INPS la riduzione del 35%','Domanda online. Se sei già iscritto va fatta entro il 28 febbraio per valere da quell’anno.']);
+  if(String(s.rid)==='50')t.push(['r50','Chiedi all’INPS la riduzione del 50% per nuovi iscritti','Domanda online, per i primi 36 mesi di attività.']);
+  if(String(s.rid)==='50p')t.push(['r50p','Chiedi all’INPS la riduzione del 50% per pensionati over 65','Domanda online.']);
+  t.push(['pec','Attiva una PEC (domicilio digitale)','Obbligatoria per le imprese e per i professionisti iscritti ad albi; comunicala al Registro imprese o al tuo ordine.']);
+  t.push(['fe','Scegli un programma per la fattura elettronica','Anche i forfettari devono emettere fatture elettroniche tramite il Sistema di Interscambio. Il servizio gratuito dell’Agenzia delle Entrate va bene.']);
+  t.push(['f24','Attiva l’home banking o l’app per pagare gli F24','Imposte, contributi e bolli si pagano tutti con F24.']);
+  t.push(['conto','Tieni un conto separato per l’attività','Non è obbligatorio, ma ti aiuta a non spendere i soldi delle tasse.']);
+  return t}
+function renderTodo(){const d=cur.data.s.done||{};$('#todo').innerHTML=todoList().map(([k,t,h])=>`<label class="chk${d['todo-'+k]?' done':''}"><input type="checkbox" data-k="todo-${k}"${d['todo-'+k]?' checked':''}><span><strong>${esc(t)}</strong><br><span class="small mut">${esc(h)}</span></span></label>`).join('')}
+$('#todo').onchange=ev=>{const k=ev.target.dataset.k;if(!k)return;const d=cur.data.s.done=cur.data.s.done||{};if(ev.target.checked)d[k]=true;else delete d[k];save();renderTodo()};
+function profRows(s){const g=grp(s),sy=yOf(s.inizio)||new Date().getFullYear(),p=par(sy);
+  const cas=s.cassa==='gs'?'INPS Gestione separata, '+(s.gsAl==='ridotta'?'24% (hai già un’altra copertura)':'26,07%')+(s.rivalsa?', con rivalsa del 4% in fattura':'')
+    :isImpresa(s)?CN[s.cassa]+(s.esonero?': esonero per lavoro dipendente full time, niente contributi fissi':', minimo di circa '+eur0(((s.cassa==='art'?24:24.48)*p.min/100+7.44)*(1-(parseFloat(s.rid)||0)/100))+' l’anno anche senza incassi'+(parseFloat(s.rid)?', ridotto del '+parseFloat(s.rid)+'%':''))
+    :s.cassa==='cp'?'Cassa professionale'+(s.cpNome?' '+s.cpNome:'')+': '+(s.cpAl||0)+'% con minimo di '+eur0(s.cpMin||0):'nessun contributo calcolato';
+  return[['Regime','Forfettario: niente IVA in fattura, imposta sostitutiva al posto dell’IRPEF'],['Imposta',s.startup?'5% dal '+sy+' al '+(sy+4)+', poi 15%':'15%'],
+    ['Codice ATECO',(s.ateco25?s.ateco25+' (2025) · ':'')+(s.ateco||'da scegliere')+(s.ateco?' (2007)':'')],['Coefficiente',g?g.c+'%: paghi tasse sul '+g.c+'% di quello che incassi':'da definire con il codice ATECO'],
+    ['Previdenza',cas],['Lavoro dipendente',s.dipT==='full'?'sì, a tempo pieno':s.dipT==='part'?'sì, part-time':'no'],['Promemoria',(s.avv||7)+' giorni prima di ogni scadenza']]}
+function renderProf(){$('#prof').innerHTML='<div class="pkv">'+profRows(cur.data.s).map(([a,b])=>`<span class="mut">${esc(a)}</span><span>${esc(b)}</span>`).join('')+'</div>'}
+
+/* ---- dichiarazione ---- */
+function renderDic(c){const s=cur.data.s,o=c.Y(selY);$('#dicH').textContent='Dichiarazione dei redditi '+selY;
+  if(!o){$('#dicSub').textContent='Nel '+selY+' la partita IVA non era ancora aperta.';$('#dicI').innerHTML=$('#dicC').innerHTML='';return}
+  $('#dicSub').textContent=`I numeri dell’anno ${selY}, da inviare entro il 31 ottobre ${selY+1}. Saldo e primo acconto si pagano entro il 30 giugno ${selY+1}.`+(selY===new Date().getFullYear()?' L’anno è ancora in corso: i valori cambiano con i prossimi incassi.':'');
+  const pv=k=>{const p=o.plan.find(x=>x.key===selY+'|'+k);if(!p)return 0;const v=c.paid(p.key);return v??p.amt};
+  const accI=pv('aI1')+pv('aI2'),saldoI=o.I-accI,g=grp(s);
+  const rI=[['Codice attività',(s.ateco25?'ATECO 2025 '+s.ateco25+' · ':'')+'ATECO 2007 '+(s.ateco||'–')],['Ricavi e compensi incassati',eur(o.R0)],['Coefficiente di redditività',(g?g.c:0)+'%'],['Reddito lordo',eur(o.R)],['Contributi previdenziali versati nell’anno',eur(o.D)],['Reddito netto',eur(o.imp)],['Aliquota',o.al+'%'],['Imposta sostitutiva dovuta',eur(o.I)],['Acconti dell’anno',eur(accI)],[saldoI>=0?'Saldo da versare':'Credito da usare in F24',eur(Math.abs(saldoI))]];
+  let rC;
+  if(s.cassa==='gs'){const acc=pv('aC1')+pv('aC2');rC=[['Gestione','INPS Gestione separata'],['Reddito imponibile',eur(o.R)],['Aliquota',(s.gsAl==='ridotta'?24:par(selY).gs)+'%'],['Contributi dovuti',eur(o.C.tot)],['Acconti dell’anno',eur(acc)],[o.C.tot-acc>=0?'Saldo da versare':'Credito',eur(Math.abs(o.C.tot-acc))]]}
+  else if(isImpresa(s)){const acc=pv('aC1')+pv('aC2');rC=s.esonero?[['Gestione',CN[s.cassa]],['Contributi','Esonero per lavoro dipendente full time']]:[['Gestione',CN[s.cassa]],['Reddito d’impresa',eur(o.R)],['Minimale '+selY,eur(par(selY).min*o.months/12)],['Contributi fissi (4 rate)',eur(o.C.fisso)],['Contributi sull’eccedenza',eur(o.C.ecc)],['Acconti eccedenza dell’anno',eur(acc)],[o.C.ecc-acc>=0?'Saldo eccedenza da versare':'Credito',eur(Math.abs(o.C.ecc-acc))]]}
+  else rC=[['Previdenza',s.cassa==='cp'?'Cassa professionale: dichiarazione alla cassa con le sue regole':'Nessuna'],['Contributi stimati',eur(o.C.tot)]];
+  const row=([a,b])=>`<tr><td>${esc(a)}</td><td class="r nw num">${esc(b)}</td></tr>`;lastDic={rI,rC};$('#dicI').innerHTML=rI.map(row).join('');$('#dicC').innerHTML=rC.map(row).join('');
+  $('#dicCopy').onclick=async()=>{const txt='Riepilogo partita IVA '+selY+'\n\nIMPOSTA\n'+rI.map(r=>r[0]+': '+r[1]).join('\n')+'\n\nCONTRIBUTI\n'+rC.map(r=>r[0]+': '+r[1]).join('\n');try{await navigator.clipboard.writeText(txt);toast('Riepilogo copiato.')}catch(e){toast('Copia non riuscita.')}}}
+
+/* ---- intervista ---- */
+const STEPS=[
+ {id:'start',type:'date',q:'Quando hai aperto, o aprirai, la partita IVA?',help:'Da questa data partono i 5 anni al 5%, i mesi di contributi del primo anno e gli acconti.'},
+ {id:'ateco',type:'ateco',q:'Qual è il tuo codice ATECO?',help:'È nel certificato di attribuzione della partita IVA. Se non l’hai ancora aperta, cerca il lavoro che farai.'},
+ {id:'tipo',type:'one',q:'Che tipo di attività è?',help:a=>{const h=cHint(a.ateco);return h&&h!=='gs'?'Dal codice ATECO sembri: '+(h==='art'?'artigiano':'commerciante')+'.':h==='gs'?'Dal codice ATECO sembri: professionista.':'Se hai dubbi, scegli quello che descrive meglio come lavori.'},
+  opts:[['prof','Professionista','Lavoro intellettuale o servizi senza bottega: consulente, programmatore, grafico, insegnante, fotografo…'],['art','Artigiano','Lavoro manuale con iscrizione all’Albo artigiani: barbiere, estetista, idraulico, elettricista, meccanico…'],['com','Commerciante','Vendi prodotti, hai un negozio o un bar, fai e-commerce o l’agente di commercio']]},
+ {id:'albo',type:'one',show:a=>a.tipo==='prof',q:'Sei iscritto a un albo con una cassa di previdenza propria?',opts:[['no','No','Verserai i contributi alla Gestione separata INPS'],['si','Sì','Avvocati, ingegneri, architetti, geometri, medici, psicologi, commercialisti, consulenti del lavoro…']]},
+ {id:'cassa',type:'form',show:a=>a.tipo==='prof'&&a.albo==='si',q:'Dati della tua cassa',help:'Li trovi sul sito della cassa. Il contributo integrativo che aggiungi in fattura non è un tuo costo, quindi qui non serve.',fields:[['cpNome','Nome della cassa','text'],['cpAl','Contributo soggettivo (%)','number'],['cpMin','Contributo minimo annuo (€)','number']]},
+ {id:'dip',type:'one',q:'Hai anche un lavoro da dipendente?',opts:[['no','No'],['full','Sì, a tempo pieno'],['part','Sì, part-time']]},
+ {id:'dipR',type:'form',show:a=>a.dip&&a.dip!=='no',q:'Il tuo lavoro da dipendente',help:'Con più di 35.000 € di reddito da dipendente o pensione nell’anno prima non puoi usare il forfettario, salvo che il rapporto sia finito.',fields:[['dipRed','Reddito da dipendente dell’anno scorso (€)','number']]},
+ {id:'pens',type:'one',q:'Sei pensionato?',opts:[['no','No'],['si','Sì, con meno di 65 anni'],['si65','Sì, con 65 anni o più']]},
+ {id:'storia',type:'multi',q:'Qualcuna di queste frasi è vera per te?',help:'Servono a capire se hai diritto all’imposta al 5% per i primi 5 anni.',opts:[['pivaPrima','Negli ultimi 3 anni ho avuto una partita IVA o un’attività d’impresa o professionale'],['prosecuz','Farò lo stesso lavoro che facevo da dipendente o collaboratore','Il praticantato obbligatorio per un albo non conta'],['nessuna','Nessuna di queste']]},
+ {id:'escl',type:'multi',q:'Ti riconosci in una di queste situazioni?',help:'Sono le cause che escludono dal regime forfettario.',opts:[['soc','Ho quote in una società di persone, un’associazione professionale o un’impresa familiare'],['srl','Controllo una SRL che fa un’attività simile alla mia'],['exdat','Lavorerò soprattutto per il mio datore di lavoro attuale o di uno degli ultimi 2 anni'],['estero','Non sono residente in Italia'],['ric85','L’anno scorso ho incassato più di 85.000 € con una partita IVA'],['nessuna','Nessuna di queste']]},
+ {id:'agev',type:'one',show:a=>(a.tipo==='art'||a.tipo==='com')&&a.dip!=='full'&&a.pens!=='si65',q:'Vuoi ridurre i contributi INPS?',help:'Paghi meno subito, ma la pensione cresce meno.',opts:[['0','No, contributi pieni','Circa 4.500 € l’anno di minimo, anche senza incassi'],['35','Riduzione del 35% per forfettari','Va chiesta all’INPS'],['50','Riduzione del 50% per nuovi iscritti','Se ti iscrivi per la prima volta dal 2025, per 36 mesi']]},
+ {id:'riv',type:'one',show:a=>a.tipo==='prof'&&a.albo!=='si',q:'Aggiungerai la rivalsa INPS del 4% alle fatture?',help:'È facoltativa: il cliente paga il 4% in più, che per il forfettario conta come ricavo.',opts:[['1','Sì'],['0','No']]},
+ {id:'bollo',type:'one',q:'La marca da bollo da 2 € la fai pagare al cliente?',help:'Va su ogni fattura sopra 77,47 €.',opts:[['1','Sì, la aggiungo in fattura'],['0','No, la pago io']]},
+ {id:'avv',type:'one',q:'Quanti giorni prima vuoi i promemoria dei pagamenti?',opts:[['3','3 giorni prima'],['7','7 giorni prima'],['15','15 giorni prima']]},
+ {id:'fine',type:'sum',q:'Ecco come ti ho impostato',help:'Controlla e conferma: potrai cambiare tutto in Impostazioni o rifare l’intervista.'}];
+const WZ={a:{},i:0};
+function derive(a,base){const s={...base};s.inizio=a.start||s.inizio||today();if(a.ateco!==undefined){s.ateco=a.ateco;s.ateco25=a.ateco25||'';s.atecoDesc=a.atecoDesc||'';s.atecoDesc25=a.atecoDesc25||'';s.gruppo=''}
+  s.tipo=a.tipo;s.cassa=a.tipo==='prof'?(a.albo==='si'?'cp':'gs'):a.tipo||s.cassa;s.cassaSet=true;
+  if(a.albo==='si'){s.cpNome=a.cpNome||'';s.cpAl=a.cpAl||'';s.cpMin=a.cpMin||''}
+  s.dipT=a.dip;s.dip=a.dip!=='no'?(a.dipRed||''):'';s.pens=a.pens;
+  s.gsAl=(a.dip&&a.dip!=='no')||(a.pens&&a.pens!=='no')?'ridotta':'piena';
+  s.esonero=(a.tipo==='art'||a.tipo==='com')&&a.dip==='full';
+  s.rid=(a.tipo==='art'||a.tipo==='com')&&!s.esonero?(a.pens==='si65'?'50p':(a.agev||'0')):'0';
+  const st=a.storia||[];s.startup=!(st.includes('pivaPrima')||st.includes('prosecuz'));
+  s.excl=(a.escl||[]).filter(k=>k!=='nessuna');s.rivalsa=a.riv==='1'&&s.cassa==='gs';s.bcDef=a.bollo!=='0';s.avv=a.avv||'7';return s}
+const visSteps=()=>STEPS.filter(x=>!x.show||x.show(WZ.a));
+function wizOpen(){const s=cur.data.s;WZ.a={...(s.wiz||{})};if(!WZ.a.start)WZ.a.start=s.inizio;if(WZ.a.ateco===undefined&&s.ateco){WZ.a.ateco=s.ateco;WZ.a.ateco25=s.ateco25;WZ.a.atecoDesc=s.atecoDesc;WZ.a.atecoDesc25=s.atecoDesc25}
+  WZ.i=0;$('#wiz').hidden=false;document.body.style.overflow='hidden';renderW()}
+function wizClose(){$('#wiz').hidden=true;document.body.style.overflow=''}
+function renderW(){const V=visSteps();WZ.i=Math.min(WZ.i,V.length-1);const st=V[WZ.i],a=WZ.a;
+  $('#wQ').textContent=st.q;$('#wHelp').textContent=typeof st.help==='function'?st.help(a):(st.help||'');$('#wErr').textContent='';
+  $('#wStep').textContent=st.type==='sum'?'Riepilogo':'Domanda '+(WZ.i+1)+' di '+(V.length-1);$('#wProg').style.width=((WZ.i+1)/V.length*100)+'%';
+  $('#wBack').hidden=WZ.i===0;$('#wNext').textContent=st.type==='sum'?'Conferma e inizia':'Avanti';const B=$('#wBody');
+  if(st.type==='one'){if(st.id==='tipo'&&!a.tipo){const h=cHint(a.ateco);if(h)a.tipo=h==='gs'?'prof':h}
+    B.innerHTML=st.opts.map(([v,l,d])=>`<button type="button" class="opt" data-v="${v}" aria-pressed="${a[st.id]===v}">${esc(l)}${d?`<small>${esc(d)}</small>`:''}</button>`).join('')}
+  else if(st.type==='multi'){const cur0=a[st.id]||[];B.innerHTML=st.opts.map(([v,l,d])=>`<button type="button" class="opt" data-m="${v}" aria-pressed="${cur0.includes(v)}">${esc(l)}${d?`<small>${esc(d)}</small>`:''}</button>`).join('')}
+  else if(st.type==='date')B.innerHTML=`<label for="wD">Data di apertura</label><input id="wD" type="date" value="${esc(a.start||today())}">`;
+  else if(st.type==='form')B.innerHTML=st.fields.map(([k,l,t])=>`<div class="f"><label for="wf-${k}">${esc(l)}</label><input id="wf-${k}" data-k="${k}" type="${t}" ${t==='number'?'inputmode="decimal" min="0" step="0.01"':''} value="${esc(a[k]??'')}"></div>`).join('');
+  else if(st.type==='ateco'){B.innerHTML=`<p class="note" id="wAsel" style="margin:0 0 10px"></p><input id="wAq" type="search" placeholder="Scrivi un mestiere o un numero: barbiere, software, 96.21…" autocomplete="off" aria-label="Cerca il codice ATECO"><div id="wAl" class="alist" role="listbox"></div><div id="wAp"></div>${AT?'':'<div class="f" style="margin-top:10px"><label for="wAc">Oppure scrivi il codice</label><input id="wAc" inputmode="decimal" placeholder="es. 96.02.01"></div>'}`;
+    wAtecoSel();$('#wAq').oninput=wAtecoList;wAtecoList();if($('#wAc'))$('#wAc').oninput=e=>{a.ateco=e.target.value.trim();a.atecoDesc='';wAtecoSel()}}
+  else if(st.type==='sum'){const s=derive(a,cur.data.s);B.innerHTML='<div class="pkv">'+profRows(s).map(([x,y])=>`<span class="mut">${esc(x)}</span><span>${esc(y)}</span>`).join('')+'</div>'+(s.excl.length?'<p class="alert" style="margin-top:14px">Hai indicato una situazione che di solito esclude dal forfettario: parlane con un commercialista prima di aprire.</p>':'')+(+s.dip>35000?'<p class="alert" style="margin-top:14px">Con più di 35.000 € da lavoro dipendente non puoi usare il forfettario, salvo rapporto cessato.</p>':'')}
+  setTimeout(()=>{const f=B.querySelector('input,button');if(f)f.focus({preventScroll:true})},30)}
+function wAtecoSel(){const a=WZ.a,g=GR.find(z=>z.id===groupFor(a.ateco));$('#wAsel').innerHTML=a.ateco?`Scelto: <strong>${esc(a.ateco25||a.ateco)}</strong> ${esc(a.atecoDesc25||a.atecoDesc||'')}${g?' · coefficiente '+g.c+'%':''}`:'Nessun codice scelto. Se non lo sai ancora puoi andare avanti e sceglierlo dopo.'}
+function wAtecoList(){const q=norm($('#wAq').value.trim()),L=$('#wAl');if(!q){L.innerHTML='';L.style.display='none';return}L.style.display='';
+  const ws=q.split(/\s+/),qd=/^[\d.\s]+$/.test(q)?q.replace(/\D/g,''):'';
+  const hit=AT?AT.A.filter(x=>qd?x.d.startsWith(qd):ws.every(w=>x.n.includes(w))).slice(0,40):COMMON.filter(([c,t])=>qd?c.replace(/\D/g,'').startsWith(qd):ws.every(w=>norm(t).includes(w))).slice(0,40).map(([c,t])=>({c,t,m:[]}));
+  L.innerHTML=hit.length?hit.map(x=>`<button type="button" data-c="${x.c}"><b>${x.c}</b><span>${esc(x.t)}</span><span class="small mut nw">${[...new Set((x.m.length?x.m:[x]).map(m=>coefOf(m.c)))].join('/')}%</span></button>`).join(''):'<p class="small mut" style="padding:12px;margin:0">Nessun codice trovato.</p>'}
+$('#wBody').addEventListener('click',ev=>{const a=WZ.a,st=visSteps()[WZ.i],b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.v!==undefined&&st.type==='one'){a[st.id]=b.dataset.v;renderW();setTimeout(()=>wNext(),180);return}
+  if(b.dataset.m!==undefined){let v=a[st.id]||[];const m=b.dataset.m;if(m==='nessuna')v=v.includes(m)?[]:[m];else{v=v.filter(x=>x!=='nessuna');v=v.includes(m)?v.filter(x=>x!==m):[...v,m]}a[st.id]=v;renderW();return}
+  if(b.dataset.c!==undefined){const c=b.dataset.c;$('#wAp').innerHTML='';
+    if(!AT){const x=COMMON.find(z=>z[0]===c);a.ateco=c;a.atecoDesc=x?x[1]:'';a.ateco25='';wAtecoSel();return}
+    const x=AT.A.find(z=>z.c===c);a.ateco25=c;a.atecoDesc25=x.t;
+    if(x.m.length<=1){const m=x.m[0]||x;a.ateco=m.c;a.atecoDesc=m.t;wAtecoSel();$('#wAq').value='';wAtecoList()}
+    else{a.ateco='';wAtecoSel();$('#wAp').innerHTML=`<div class="note" style="margin-top:10px"><strong>${esc(c)} corrisponde a ${x.m.length} codici ATECO 2007.</strong> Scegli quello che descrive cosa fai:<div class="alist" style="margin-top:8px;background:var(--bg)">${x.m.map(m=>`<button type="button" data-p="${m.c}"><b>${m.c}</b><span>${esc(m.t)}</span><span class="small mut nw">${coefOf(m.c)}%</span></button>`).join('')}</div></div>`}return}
+  if(b.dataset.p!==undefined){const m=AT.B.find(z=>z.c===b.dataset.p);a.ateco=m.c;a.atecoDesc=m.t;$('#wAp').innerHTML='';$('#wAq').value='';wAtecoList();wAtecoSel()}});
+$('#wBody').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(k)WZ.a[k]=ev.target.value;if(ev.target.id==='wD')WZ.a.start=ev.target.value});
+function wNext(){const V=visSteps(),st=V[WZ.i],a=WZ.a;
+  if(st.type==='one'&&!a[st.id]){$('#wErr').textContent='Scegli una risposta.';return}
+  if(st.type==='multi'&&!(a[st.id]||[]).length){$('#wErr').textContent='Scegli almeno una risposta, anche "Nessuna di queste".';return}
+  if(st.type==='date'&&!/^\d{4}-\d\d-\d\d$/.test(a.start||'')){$('#wErr').textContent='Inserisci una data.';return}
+  if(st.type==='ateco'&&a.ateco25&&!a.ateco&&$('#wAp').innerHTML){$('#wErr').textContent='Scegli il codice 2007 corrispondente.';return}
+  if(st.type==='sum'){const s=derive(a,cur.data.s);s.wiz={...a};s.onb=true;cur.data.s=s;save();wizClose();fillSettings();
+    $('.tabs [data-v=pro]').click();toast('Profilo impostato. Qui trovi scadenze e cose da fare.');return}
+  WZ.i++;renderW();$('#wiz').scrollTop=0}
+$('#wNext').onclick=wNext;$('#wBack').onclick=()=>{WZ.i=Math.max(0,WZ.i-1);renderW()};
+$('#wSkip').onclick=()=>{cur.data.s.onb=true;save();wizClose();$('.tabs [data-v=imp]').click()};
+$('#wizAgain').onclick=wizOpen;
+
+/* avvio */
+async function init(){let ok=false;
+  try{if(window.claude&&claude.use){const t=new Promise(r=>setTimeout(()=>r([null,null]),10000));
+    const[db,u]=await Promise.race([Promise.all([claude.use('db'),claude.use('user')]),t]);
+    if(db&&u){const id=await u.id();if(id){DB=db;UID=id;MODE='db';await S.get('accounts');ok=true}}}}catch(e){ok=false}
+  if(!ok){MODE='local';DB=null;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+  $('#aMode').textContent=MODE==='db'?'I dati restano nel tuo spazio privato su Claude.':'I dati resteranno solo in questo browser.';
+  $('#aGo').disabled=false;setTab(reg);
+  try{const w=sessionStorage.getItem('piva:who');if(w)$('#aPhone').value=w}catch(e){}
+  try{const ses=LS.get('session')||(MODE==='db'?await S.get('session'):null);
+    if(ses&&ses.id){$('#aGo').disabled=true;$('#aGo').textContent='Accesso in corso…';const acc=(await S.get('accounts'))||{list:{}};
+      if(acc.list[ses.id]){const d=await S.get('acc-'+ses.id);if(d){open(ses.id,d);return}}}}catch(e){}
+  finally{$('#aGo').disabled=false;setTab(reg)}}
+init();
+/* ---- app installabile: offline e aggiornamenti ---- */
+if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
+  const ask=w=>{if(!w)return;toast('C\u2019è una nuova versione dell\u2019app.',()=>{w.postMessage('skip')},'Aggiorna')};
+  if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
+  setInterval(()=>reg.update().catch(()=>{}),36e5)}).catch(()=>{});
+  let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;flushNow();setTimeout(()=>location.reload(),300)})}
+}
+</script>
+</body></html>
